@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -154,6 +155,30 @@ class TestLexTrustEngines(unittest.TestCase):
         ]
         with self.assertRaises(ValueError):
             validate_webhook_batch(oversized)
+
+    def test_sample_datasets_end_to_end(self) -> None:
+        sku_records = json.loads(
+            (REPO_ROOT / "data" / "sample_sku_inventory.json").read_text(encoding="utf-8")
+        )
+        sku_report = normalize_sku_records(sku_records).to_dict()
+        self.assertEqual(sku_report["summary"]["input_records"], 8)
+        self.assertEqual(sku_report["summary"]["valid_records"], 3)
+
+        sla_payload = json.loads(
+            (REPO_ROOT / "data" / "sample_3pl_movements.json").read_text(encoding="utf-8")
+        )
+        sla_report = reconcile_stock_and_sla(
+            sla_payload["opening_stock"], sla_payload["movements"]
+        ).to_dict()
+        self.assertEqual(sla_report["summary"]["input_movements"], 6)
+        self.assertEqual(sla_report["summary"]["reconciled_movements"], 4)
+
+        webhook_events = json.loads(
+            (REPO_ROOT / "data" / "sample_webhook_events.json").read_text(encoding="utf-8")
+        )
+        wh_report = validate_webhook_batch(webhook_events).to_dict()
+        self.assertEqual(wh_report["summary"]["input_events"], 6)
+        self.assertEqual(wh_report["summary"]["accepted_events"], 2)
 
 
 if __name__ == "__main__":
