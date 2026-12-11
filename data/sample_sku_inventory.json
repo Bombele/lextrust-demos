@@ -1,0 +1,58 @@
+[
+  {
+    "sku": " sku-001 ",
+    "name": "Capteur optique industriel V2",
+    "quantity": 120,
+    "unit_price": "45.50",
+    "warehouse": "WH-NORTH"
+  },
+  {
+    "sku": "SKU_001",
+    "name": "Capteur optique industriel V2 (doublon casse/separateur)",
+    "quantity": 10,
+    "unit_price": 45.5,
+    "warehouse": "WH-NORTH"
+  },
+  {
+    "sku": "log.pack/042",
+    "name": "Pack logistique renforce 24u",
+    "quantity": "85",
+    "unit_price": 19.75,
+    "warehouse": "wh-central"
+  },
+  {
+    "sku": "net-gw-009",
+    "name": "Passerelle reseau Edge 4G",
+    "quantity": 30,
+    "unit_price": 140.0,
+    "warehouse": "WH-SOUTH"
+  },
+  {
+    "sku": "sku-err-qty",
+    "name": "Module relais quantite negative",
+    "quantity": -5,
+    "unit_price": 22.0,
+    "warehouse": "WH-NORTH"
+  },
+  {
+    "sku": "sku-err-price",
+    "name": "Adaptateur alimentation prix invalide",
+    "quantity": 15,
+    "unit_price": "N/A",
+    "warehouse": "WH-CENTRAL"
+  },
+  {
+    "sku": "",
+    "name": "Ligne sans identifiant SKU",
+    "quantity": 12,
+    "unit_price": 10.0,
+    "warehouse": "WH-NORTH"
+  },
+  {
+    "sku": "pack-cable-018",
+    "name": "",
+    "quantity": 50,
+    "unit_price": 6.25,
+    "warehouse": "WH-SOUTH"
+  }
+]

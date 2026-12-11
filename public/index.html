@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexTrust — Démonstrations Techniques</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a30;
+      --border: #253358;
+      --text: #e8eefc;
+      --muted: #9fb0d6;
+      --accent: #3b82f6;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--ok);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 26px; margin-bottom: 8px; }
+    p.lead { color: var(--muted); margin-bottom: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 { font-size: 16px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+    .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">LEXTRUST · DÉMOS TECHNIQUES SYNTHÉTIQUES</span>
+    <h1>Contrôle de Flux, Normalisation &amp; Réconciliation</h1>
+    <p class="lead">
+      Moteurs autonomes exécutables sur données synthétiques pour la validation de schémas,
+      la normalisation de références/stocks et le suivi d'indicateurs SLA.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h2>01 · Normalisation SKU &amp; Catalogue</h2>
+        <p>Standardisation des clés, détection des doublons normalisés, validation des quantités/prix et journal d'anomalies.</p>
+        <div class="path">src/engines/sku_normalizer.py</div>
+      </div>
+      <div class="card">
+        <h2>02 · Réconciliation Stock &amp; SLA</h2>
+        <p>Calcul déterministe des mouvements d'inventaire, détection des ruptures/écarts et mesure de conformité SLA.</p>
+        <div class="path">src/engines/stock_sla_reconciler.py</div>
+      </div>
+      <div class="card">
+        <h2>03 · Validation Payloads &amp; Webhooks</h2>
+        <p>Contrôle de structure, idempotence par identifiant d'événement et rejet tracé des charges utiles non conformes.</p>
+        <div class="path">src/engines/payload_gatekeeper.py</div>
+      </div>
+    </div>
+    <footer>
+      Dépôt source : github.com/Bombele/lextrust-demos · Données fictives uniquement.
+    </footer>
+  </div>
+</body>
+</html>
