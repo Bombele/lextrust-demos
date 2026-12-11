@@ -3,91 +3,270 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LexTrust — Démonstrations Techniques</title>
+  <title>LexTrust — Démonstrations Techniques Interactives</title>
   <style>
     :root {
       --bg: #0b1020;
-      --card: #121a30;
+      --surface: #121a30;
+      --surface-alt: #0e1528;
       --border: #253358;
       --text: #e8eefc;
       --muted: #9fb0d6;
-      --accent: #3b82f6;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
       --ok: #10b981;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 24px;
+      padding: 20px;
     }
-    .wrap { max-width: 920px; margin: 0 auto; }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+    .repo-link {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #93c5fd;
+      text-decoration: none;
+      word-break: break-all;
+    }
+    .repo-link:hover {
+      text-decoration: underline;
+    }
     .badge {
       display: inline-block;
       font-size: 12px;
+      font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.14);
       color: var(--ok);
       border: 1px solid rgba(16, 185, 129, 0.35);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    h1 { font-size: 26px; margin-bottom: 8px; }
-    p.lead { color: var(--muted); margin-bottom: 24px; }
-    .grid {
+    h1 {
+      font-size: 26px;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 22px;
+      max-width: 780px;
+    }
+    .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+      gap: 14px;
+      margin-bottom: 22px;
     }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px;
+      padding: 16px;
     }
-    .card h2 { font-size: 16px; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
-    .path {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    .card h2 {
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .code-path {
+      font-family: var(--mono);
       font-size: 12px;
       color: #93c5fd;
       word-break: break-all;
     }
-    footer {
-      margin-top: 28px;
-      font-size: 12px;
+    .runner-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
       color: var(--muted);
     }
+    select, button {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    select {
+      background: var(--surface-alt);
+      color: var(--text);
+      min-width: 220px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .metrics-bar {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      color: #a7f3d0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .io-box label {
+      display: block;
+      margin-bottom: 6px;
+    }
+    textarea, pre.output {
+      width: 100%;
+      height: 300px;
+      max-height: 340px;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      overflow: auto;
+      resize: vertical;
+    }
+    footer {
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
   </style>
+  <script src="./assets/app.js" defer></script>
 </head>
 <body>
-  <div class="wrap">
-    <span class="badge">LEXTRUST · DÉMOS TECHNIQUES SYNTHÉTIQUES</span>
-    <h1>Contrôle de Flux, Normalisation &amp; Réconciliation</h1>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">LEXTRUST · DÉMOS TECHNIQUES</div>
+      <a class="repo-link" href="https://github.com/Bombele/lextrust-demos" target="_blank" rel="noopener noreferrer">
+        github.com/Bombele/lextrust-demos
+      </a>
+    </header>
+
+    <span class="badge">DONNÉES SYNTHÉTIQUES · EXÉCUTION DIRECTE</span>
+    <h1>Normalisation, Réconciliation &amp; Contrôle de Flux</h1>
     <p class="lead">
-      Moteurs autonomes exécutables sur données synthétiques pour la validation de schémas,
-      la normalisation de références/stocks et le suivi d'indicateurs SLA.
+      Démonstrations techniques autonomes sur échantillons fictifs : standardisation de catalogues SKU,
+      réconciliation d'inventaire et conformité SLA, et validation idempotente de payloads API/webhooks.
     </p>
-    <div class="grid">
-      <div class="card">
-        <h2>01 · Normalisation SKU &amp; Catalogue</h2>
-        <p>Standardisation des clés, détection des doublons normalisés, validation des quantités/prix et journal d'anomalies.</p>
-        <div class="path">src/engines/sku_normalizer.py</div>
+
+    <section class="grid-3" aria-label="Modules de démonstration">
+      <article class="card">
+        <h2>01 · Normalisation SKU</h2>
+        <p>Clés canoniques, déduplication, contrôle des quantités/prix et rapport d'anomalies.</p>
+        <div class="code-path">src/engines/sku_normalizer.py</div>
+      </article>
+      <article class="card">
+        <h2>02 · Réconciliation &amp; SLA</h2>
+        <p>Suivi des mouvements de stock, détection des écarts critiques et mesure des délais SLA.</p>
+        <div class="code-path">src/engines/stock_sla_reconciler.py</div>
+      </article>
+      <article class="card">
+        <h2>03 · Validation Webhooks</h2>
+        <p>Vérification de schéma, idempotence par identifiant et rejet journalisé des charges invalides.</p>
+        <div class="code-path">src/engines/payload_gatekeeper.py</div>
+      </article>
+    </section>
+
+    <section class="runner-panel" aria-label="Exécuteur interactif">
+      <div class="controls">
+        <label for="demo-mode">Scénario :</label>
+        <select id="demo-mode">
+          <option value="sku">01 · Normalisation SKU &amp; Catalogue</option>
+          <option value="sla">02 · Réconciliation Stock &amp; SLA</option>
+          <option value="webhook">03 · Validation Payloads &amp; Webhooks</option>
+        </select>
+        <button type="button" id="run-demo-btn" class="btn-primary">Exécuter</button>
+        <button type="button" id="reset-sample-btn" class="btn-secondary">Réinitialiser l'échantillon</button>
       </div>
-      <div class="card">
-        <h2>02 · Réconciliation Stock &amp; SLA</h2>
-        <p>Calcul déterministe des mouvements d'inventaire, détection des ruptures/écarts et mesure de conformité SLA.</p>
-        <div class="path">src/engines/stock_sla_reconciler.py</div>
+
+      <div id="demo-metrics" class="metrics-bar">En attente d'exécution...</div>
+
+      <div class="io-grid">
+        <div class="io-box">
+          <label for="demo-input">Entrée JSON (modifiable)</label>
+          <textarea id="demo-input" spellcheck="false"></textarea>
+        </div>
+        <div class="io-box">
+          <label for="demo-output">Sortie structurée (résumé, éléments valides, anomalies/rejets)</label>
+          <pre id="demo-output" class="output"></pre>
+        </div>
       </div>
-      <div class="card">
-        <h2>03 · Validation Payloads &amp; Webhooks</h2>
-        <p>Contrôle de structure, idempotence par identifiant d'événement et rejet tracé des charges utiles non conformes.</p>
-        <div class="path">src/engines/payload_gatekeeper.py</div>
-      </div>
-    </div>
+    </section>
+
     <footer>
-      Dépôt source : github.com/Bombele/lextrust-demos · Données fictives uniquement.
+      <span>Environnement de démonstration : lextrust.cloud</span>
+      <span>Jeux de données fictifs uniquement · Aucune donnée sensible</span>
     </footer>
   </div>
 </body>
