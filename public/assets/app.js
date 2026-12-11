@@ -430,6 +430,43 @@
     };
   }
 
+  function mutateWithSampleAnomaly(mode, parsed) {
+    if (mode === "sla" && parsed && typeof parsed === "object" && Array.isArray(parsed.movements)) {
+      if (parsed.movements.length < MAX_ITEMS) {
+        parsed.movements.push({
+          movement_id: `MOV-SLA-BREACH-${parsed.movements.length + 1}`,
+          sku: "SKU-001",
+          movement_type: "OUTBOUND",
+          quantity: 10,
+          target_sla_hours: 8,
+          actual_hours: 19.5
+        });
+      }
+      return parsed;
+    }
+    if (mode === "webhook" && Array.isArray(parsed)) {
+      if (parsed.length < MAX_ITEMS) {
+        parsed.push({
+          event_id: "evt-9001",
+          event_type: "order.created",
+          timestamp: "2026-12-11T10:30:00Z",
+          data: { order_ref: "CMD-9999", replay: true }
+        });
+      }
+      return parsed;
+    }
+    if (Array.isArray(parsed) && parsed.length < MAX_ITEMS) {
+      parsed.push({
+        sku: "  sku_001 ",
+        name: "Doublon injecte pour test",
+        quantity: 25,
+        unit_price: 45.5,
+        warehouse: "WH-NORTH"
+      });
+    }
+    return parsed;
+  }
+
   function init() {
     const modeSelect = document.getElementById("demo-mode");
     const inputArea = document.getElementById("demo-input");
@@ -442,40 +479,64 @@
       return;
     }
 
+    let runCounter = 0;
+
     const loadSample = () => {
       const mode = modeSelect.value;
-      inputArea.value = JSON.stringify(SAMPLES[mode] || SAMPLES.sku, null, 2);
+      const base = SAMPLES[mode] || SAMPLES.sku;
+      inputArea.value = JSON.stringify(base, null, 2);
     };
 
-    const executeCurrent = () => {
+    const executeCurrent = (injectAnomaly = false) => {
       try {
-        const parsed = JSON.parse(inputArea.value);
+        let parsed = JSON.parse(inputArea.value);
         const mode = modeSelect.value;
+
+        if (injectAnomaly) {
+          parsed = mutateWithSampleAnomaly(mode, parsed);
+          inputArea.value = JSON.stringify(parsed, null, 2);
+        }
+
         let report;
         if (mode === "sla") report = runSlaDemo(parsed);
         else if (mode === "webhook") report = runWebhookDemo(parsed);
         else report = runSkuDemo(parsed);
 
-        metricsBox.textContent = JSON.stringify(report.summary);
+        runCounter += 1;
+        const nowTime = new Date().toLocaleTimeString([], { hour12: false });
+        metricsBox.textContent = `[RUN #${runCounter} @ ${nowTime}] ${JSON.stringify(report.summary)}`;
         outputArea.textContent = JSON.stringify(report, null, 2);
+        outputArea.scrollTop = 0;
       } catch (err) {
-        metricsBox.textContent = "ERREUR D'EXÉCUTION";
+        runCounter += 1;
+        metricsBox.textContent = `[RUN #${runCounter} · ERREUR]`;
         outputArea.textContent = err instanceof Error ? err.message : String(err);
       }
     };
 
+    let anomalyBtn = document.getElementById("inject-anomaly-btn");
+    if (!anomalyBtn && runBtn.parentElement) {
+      anomalyBtn = document.createElement("button");
+      anomalyBtn.type = "button";
+      anomalyBtn.id = "inject-anomaly-btn";
+      anomalyBtn.className = "btn-secondary";
+      anomalyBtn.textContent = "Injecter cas test";
+      runBtn.parentElement.insertBefore(anomalyBtn, resetBtn);
+      anomalyBtn.addEventListener("click", () => executeCurrent(true));
+    }
+
     modeSelect.addEventListener("change", () => {
       loadSample();
-      executeCurrent();
+      executeCurrent(false);
     });
     resetBtn.addEventListener("click", () => {
       loadSample();
-      executeCurrent();
+      executeCurrent(false);
     });
-    runBtn.addEventListener("click", executeCurrent);
+    runBtn.addEventListener("click", () => executeCurrent(false));
 
     loadSample();
-    executeCurrent();
+    executeCurrent(false);
   }
 
   if (document.readyState === "loading") {

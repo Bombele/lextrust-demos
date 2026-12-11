@@ -5,11 +5,14 @@ import re
 from typing import Any
 
 MAX_EVENTS: int = 10000
-_EVENT_TYPE_RE = re.compile(r"[^A-Z0-9._-]+")
+MAX_EVENT_ID_LEN: int = 128
+MAX_TIMESTAMP_LEN: int = 64
+_TYPE_CLEAN_RE = re.compile(r"[^A-Z0-9._-]+")
+_TYPE_SEP_RE = re.compile(r"[\s/]+")
 
 
 @dataclass(frozen=True)
-class GatekeeperRejection:
+class RejectedPayload:
     index: int
     event_id: str
     event_type: str
@@ -18,8 +21,7 @@ class GatekeeperRejection:
 
 
 @dataclass(frozen=True)
-class AcceptedEvent:
-    index: int
+class AcceptedPayload:
     event_id: str
     event_type: str
     timestamp: str
@@ -29,8 +31,8 @@ class AcceptedEvent:
 
 @dataclass(frozen=True)
 class GatekeeperResult:
-    accepted_events: list[AcceptedEvent] = field(default_factory=list)
-    rejections: list[GatekeeperRejection] = field(default_factory=list)
+    accepted_events: list[AcceptedPayload] = field(default_factory=list)
+    rejections: list[RejectedPayload] = field(default_factory=list)
     summary: dict[str, int | float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -41,88 +43,62 @@ class GatekeeperResult:
         }
 
 
-def _normalize_event_type(raw_value: Any) -> str:
-    if not isinstance(raw_value, str):
+def _normalize_event_type(raw_type: Any) -> str:
+    if not isinstance(raw_type, str):
         return ""
-    cleaned = raw_value.strip().upper().replace(" ", "_").replace("/", ".")
-    if not cleaned:
+    trimmed = raw_type.strip().upper()
+    if not trimmed:
         return ""
-    return _EVENT_TYPE_RE.sub("_", cleaned).strip("_.")
+    sep_norm = _TYPE_SEP_RE.sub(".", trimmed)
+    cleaned = _TYPE_CLEAN_RE.sub("_", sep_norm).strip("._-")
+    return cleaned
 
 
-def _normalize_timestamp(raw_value: Any) -> str:
-    if isinstance(raw_value, bool) or raw_value is None:
-        return ""
-    if isinstance(raw_value, (int, float)):
-        val = float(raw_value)
-        if val != val or abs(val) == float("inf") or val <= 0:
-            return ""
-        return str(int(val)) if val.is_integer() else str(round(val, 3))
-    if isinstance(raw_value, str):
-        text = raw_value.strip()
-        if len(text) < 8 or len(text) > 64:
-            return ""
-        return text
-    return ""
+def validate_webhook_batch(events: list[dict[str, Any]]) -> GatekeeperResult:
+    if not isinstance(events, list):
+        raise ValueError("events must be a list of webhook/event dictionaries.")
 
-
-def validate_webhook_batch(
-    raw_events: list[dict[str, Any]],
-    allowed_event_types: set[str] | frozenset[str] | None = None,
-) -> GatekeeperResult:
-    if not isinstance(raw_events, list):
-        raise ValueError("raw_events must be a list of dictionaries.")
-
-    total_events = len(raw_events)
+    total_events = len(events)
     if total_events > MAX_EVENTS:
         raise ValueError(
-            f"Events count ({total_events}) exceeds MAX_EVENTS limit ({MAX_EVENTS})."
+            f"Event count ({total_events}) exceeds MAX_EVENTS limit ({MAX_EVENTS})."
         )
 
-    allowed_set: frozenset[str] | None = None
-    if allowed_event_types is not None:
-        normalized_allowed = {
-            _normalize_event_type(item)
-            for item in allowed_event_types
-            if _normalize_event_type(item)
-        }
-        allowed_set = frozenset(normalized_allowed)
-
-    accepted: list[AcceptedEvent] = []
-    rejections: list[GatekeeperRejection] = []
+    accepted: list[AcceptedPayload] = []
+    rejections: list[RejectedPayload] = []
     seen_event_ids: set[str] = set()
 
     for idx in range(total_events):
-        row = raw_events[idx]
+        row = events[idx]
         if not isinstance(row, dict):
             rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
                     event_id="",
                     event_type="",
                     code="INVALID_PAYLOAD_TYPE",
-                    message="Event payload is not a JSON/dictionary object.",
+                    message="Payload item is not a dictionary object.",
                 )
             )
             continue
 
-        raw_ev_id = row.get("event_id", "")
-        event_id = raw_ev_id.strip() if isinstance(raw_ev_id, str) else ""
-        if not event_id:
+        raw_id = row.get("event_id", "")
+        event_id = raw_id.strip() if isinstance(raw_id, str) else ""
+        if not event_id or len(event_id) > MAX_EVENT_ID_LEN:
             rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
-                    event_id="",
+                    event_id=event_id[:MAX_EVENT_ID_LEN],
                     event_type="",
-                    code="MISSING_EVENT_ID",
-                    message="Missing or empty event_id.",
+                    code="MISSING_OR_OVERSIZED_EVENT_ID",
+                    message="event_id is missing or exceeds maximum allowed length.",
                 )
             )
             continue
 
         if event_id in seen_event_ids:
             rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
                     event_id=event_id,
                     event_type="",
@@ -135,37 +111,26 @@ def validate_webhook_batch(
         event_type = _normalize_event_type(row.get("event_type", ""))
         if not event_type:
             rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
                     event_id=event_id,
                     event_type="",
                     code="MISSING_EVENT_TYPE",
-                    message=f"Invalid or missing event_type for '{event_id}'.",
+                    message="event_type is missing or empty after normalization.",
                 )
             )
             continue
 
-        if allowed_set is not None and event_type not in allowed_set:
+        raw_ts = row.get("timestamp", "")
+        timestamp = raw_ts.strip() if isinstance(raw_ts, str) else ""
+        if not timestamp or len(timestamp) < 8 or len(timestamp) > MAX_TIMESTAMP_LEN:
             rejections.append(
-                GatekeeperRejection(
-                    index=idx,
-                    event_id=event_id,
-                    event_type=event_type,
-                    code="DISALLOWED_EVENT_TYPE",
-                    message=f"event_type '{event_type}' is not in allowed allowlist.",
-                )
-            )
-            continue
-
-        timestamp = _normalize_timestamp(row.get("timestamp"))
-        if not timestamp:
-            rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
                     event_id=event_id,
                     event_type=event_type,
                     code="INVALID_TIMESTAMP",
-                    message=f"Missing or invalid timestamp for '{event_id}'.",
+                    message="timestamp must be a valid string between 8 and 64 characters.",
                 )
             )
             continue
@@ -173,12 +138,12 @@ def validate_webhook_batch(
         data_obj = row.get("data")
         if not isinstance(data_obj, dict) or len(data_obj) == 0:
             rejections.append(
-                GatekeeperRejection(
+                RejectedPayload(
                     index=idx,
                     event_id=event_id,
                     event_type=event_type,
                     code="INVALID_DATA_OBJECT",
-                    message=f"Field 'data' must be a non-empty dictionary for '{event_id}'.",
+                    message="Field 'data' must be a non-empty dictionary.",
                 )
             )
             continue
@@ -186,8 +151,7 @@ def validate_webhook_batch(
         seen_event_ids.add(event_id)
         payload_keys = sorted(str(k) for k in data_obj.keys())
         accepted.append(
-            AcceptedEvent(
-                index=idx,
+            AcceptedPayload(
                 event_id=event_id,
                 event_type=event_type,
                 timestamp=timestamp,
@@ -196,7 +160,7 @@ def validate_webhook_batch(
             )
         )
 
-    acceptance_rate_pct = (
+    acceptance_rate = (
         round((len(accepted) / total_events) * 100.0, 2) if total_events > 0 else 0.0
     )
 
@@ -204,7 +168,8 @@ def validate_webhook_batch(
         "input_events": total_events,
         "accepted_events": len(accepted),
         "rejected_events": len(rejections),
-        "acceptance_rate_pct": acceptance_rate_pct,
+        "unique_event_ids": len(seen_event_ids),
+        "acceptance_rate_pct": acceptance_rate,
     }
 
     return GatekeeperResult(

@@ -16,7 +16,7 @@ MAX_INPUT_BYTES: int = 1_048_576
 DEFAULT_DATA_FILE = REPO_ROOT / "data" / "sample_3pl_movements.json"
 
 
-def load_movements_payload(
+def load_sla_payload(
     file_path: Path, max_bytes: int = MAX_INPUT_BYTES
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     if not file_path.exists() or not file_path.is_file():
@@ -32,10 +32,10 @@ def load_movements_payload(
         payload = json.load(handle)
 
     if not isinstance(payload, dict):
-        raise ValueError("Expected top-level JSON object with 'opening_stock' and 'movements'.")
+        raise ValueError("Expected top-level JSON object with opening_stock and movements.")
 
-    opening_stock = payload.get("opening_stock")
-    movements = payload.get("movements")
+    opening_stock = payload.get("opening_stock", {})
+    movements = payload.get("movements", [])
 
     if not isinstance(opening_stock, dict):
         raise ValueError("Field 'opening_stock' must be a JSON object.")
@@ -51,7 +51,7 @@ def load_movements_payload(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="CLI runner for 3PL stock reconciliation and SLA compliance."
+        description="CLI runner for inventory reconciliation and SLA compliance."
     )
     parser.add_argument(
         "--input",
@@ -70,7 +70,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    opening_stock, movements = load_movements_payload(args.input)
+    opening_stock, movements = load_sla_payload(args.input)
     result = reconcile_stock_and_sla(opening_stock, movements).to_dict()
     serialized = json.dumps(result, indent=2, ensure_ascii=False)
 
