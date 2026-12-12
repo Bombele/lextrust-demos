@@ -145,6 +145,12 @@ function formatCurrency(val) {
   });
 }
 
+function clampHealth(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
 function makeFinding(index, code, detail, severity) {
   const sev = severity === "critical" ? "critical" : "warn";
   const sevLabel = sev === "critical" ? "CRITIQUE" : "ALERTE";
@@ -245,20 +251,29 @@ function runSkuDemo(records) {
     });
   }
 
+  const healthPct =
+    records.length > 0
+      ? clampHealth(((validItems.length / records.length) * 100) - criticalCount * 12)
+      : 100;
+
   const verdict =
     anomalies.length === 0
       ? {
           level: "ok",
+          healthPct: 100,
           title: "VERDICT : FLUX CATALOGUE CONFORME — PRET POUR INTEGRATION ERP",
-          desc: `${validItems.length}/${records.length} lignes validees sans anomalie · ${formatCurrency(totalValue)} de valeur saine prete a l'injection.`
+          desc: `${validItems.length}/${records.length} lignes validees sans anomalie · ${formatCurrency(totalValue)} de valeur saine prete a l'injection.`,
+          recommendation: "Action decideur : autoriser l'injection automatique vers l'ERP et le referentiel articles."
         }
       : {
           level: criticalCount > 0 ? "critical" : "warn",
+          healthPct,
           title:
             criticalCount > 0
               ? `VERDICT : ${criticalCount} ANOMALIE(S) CRITIQUE(S) INTERCEPTEE(S) AVANT ERP`
               : `VERDICT : ${anomalies.length} ECART(S) ISOLE(S) POUR CONTROLE`,
-          desc: `${validItems.length} lignes retenues (${formatCurrency(totalValue)}) · ${anomalies.length} anomalie(s) isolee(s) (${formatCurrency(blockedValue)} d'exposition potentielle).`
+          desc: `${validItems.length} lignes retenues (${formatCurrency(totalValue)}) · ${anomalies.length} anomalie(s) isolee(s) (${formatCurrency(blockedValue)} d'exposition potentielle).`,
+          recommendation: "Action decideur : mettre les lignes non conformes en quarantaine et valider le lot assaini avant ecriture ERP."
         };
 
   return {
@@ -390,6 +405,7 @@ function runSlaDemo(payload) {
   }
 
   const slaPct = slaChecked > 0 ? Number(((slaMet / slaChecked) * 100).toFixed(1)) : 100.0;
+  const healthPct = clampHealth(slaPct - criticalCount * 20 - slaBreached * 8);
   const finalStockObj = {};
   for (const [k, v] of stockMap.entries()) {
     finalStockObj[k] = v;
@@ -399,16 +415,20 @@ function runSlaDemo(payload) {
     anomalies.length === 0
       ? {
           level: "ok",
+          healthPct: 100,
           title: `VERDICT : STOCK & SLA SOUS CONTROLE (${slaPct}% CONFORMITE)`,
-          desc: `${reconciled.length}/${movements.length} mouvements reconcilies · Aucune rupture de stock projetee ni depassement SLA.`
+          desc: `${reconciled.length}/${movements.length} mouvements reconcilies · Aucune rupture de stock projetee ni depassement SLA.`,
+          recommendation: "Action decideur : maintenir la cadence logistique et publier les soldes consolides au WMS."
         }
       : {
           level: criticalCount > 0 ? "critical" : "warn",
+          healthPct,
           title:
             criticalCount > 0
               ? `VERDICT : RISQUE RUPTURE STOCK / ECART SLA (${anomalies.length} ALERTE(S))`
               : `VERDICT : ${anomalies.length} DEPASSEMENT(S) SLA DETECTE(S) (${slaPct}% CONFORMITE)`,
-          desc: `${reconciled.length}/${movements.length} mouvements reconcilies · ${criticalCount} projection(s) negative(s) bloquee(s).`
+          desc: `${reconciled.length}/${movements.length} mouvements reconcilies · ${criticalCount} projection(s) negative(s) bloquee(s).`,
+          recommendation: "Action decideur : bloquer les sorties en stock negatif, reallouer l'entrepot et traiter les alertes SLA."
         };
 
   return {
@@ -500,17 +520,22 @@ function runWebhookDemo(events) {
   }
 
   const rate = events.length > 0 ? Math.round((accepted.length / events.length) * 100) : 0;
+  const healthPct = clampHealth(rate - criticalCount * 10);
   const verdict =
     rejections.length === 0
       ? {
           level: "ok",
+          healthPct: 100,
           title: "VERDICT : 100% DES EVENEMENTS VALIDES & IDEMPOTENTS",
-          desc: `${accepted.length}/${events.length} webhooks acceptes sans doublon ni charge invalide.`
+          desc: `${accepted.length}/${events.length} webhooks acceptes sans doublon ni charge invalide.`,
+          recommendation: "Action decideur : transmettre les evenements verifies aux consommateurs metiers en toute securite."
         }
       : {
           level: criticalCount > 0 ? "critical" : "warn",
+          healthPct,
           title: `VERDICT : ${rejections.length} EVENEMENT(S) BLOQUE(S) PAR LE GARDE-FOU (${rate}% ACCEPTES)`,
-          desc: `${accepted.length} evenement(s) transmis · ${rejections.length} rejet(s) / doublon(s) neutralise(s) avant traitement.`
+          desc: `${accepted.length} evenement(s) transmis · ${rejections.length} rejet(s) / doublon(s) neutralise(s) avant traitement.`,
+          recommendation: "Action decideur : conserver le filtrage idempotent actif et auditer les emetteurs de payloads invalides."
         };
 
   return {
@@ -577,8 +602,9 @@ function buildSanitizedSample(mode) {
   return SAMPLES.webhook;
 }
 
-function renderVerdict(bannerEl, titleEl, descEl, verdict) {
+function renderVerdict(bannerEl, titleEl, descEl, recEl, scoreEl, barEl, verdict) {
   if (!bannerEl || !titleEl || !descEl || !verdict) return;
+  const pct = clampHealth(verdict.healthPct ?? 100);
   bannerEl.classList.remove("is-warn", "is-critical");
   if (verdict.level === "critical") {
     bannerEl.classList.add("is-critical");
@@ -587,6 +613,15 @@ function renderVerdict(bannerEl, titleEl, descEl, verdict) {
   }
   titleEl.textContent = verdict.title;
   descEl.textContent = verdict.desc;
+  if (recEl && verdict.recommendation) {
+    recEl.textContent = verdict.recommendation;
+  }
+  if (scoreEl) {
+    scoreEl.textContent = `Sante : ${pct}%`;
+  }
+  if (barEl) {
+    barEl.style.width = `${pct}%`;
+  }
 }
 
 function renderKpis(container, kpis) {
@@ -657,6 +692,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const verdictBannerEl = document.getElementById("demo-verdict");
   const verdictTitleEl = document.getElementById("demo-verdict-title");
   const verdictDescEl = document.getElementById("demo-verdict-desc");
+  const verdictRecEl = document.getElementById("demo-recommendation");
+  const healthScoreEl = document.getElementById("demo-health-score");
+  const healthBarEl = document.getElementById("demo-health-bar");
   const metricsEl = document.getElementById("demo-metrics");
   const runMetaEl = document.getElementById("demo-run-meta");
   const kpiGridEl = document.getElementById("demo-kpi-grid");
@@ -669,6 +707,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let runCount = 0;
+
+  function setActiveScenario(activeBtn) {
+    const buttons = [scenarioNominalBtn, scenarioIncidentBtn, scenarioSanitizedBtn];
+    for (const btn of buttons) {
+      if (!btn) continue;
+      const isTarget = btn === activeBtn;
+      btn.classList.toggle("is-active", isTarget);
+      btn.setAttribute("aria-pressed", isTarget ? "true" : "false");
+    }
+  }
 
   function updateRunMeta(actionLabel, ok) {
     runCount += 1;
@@ -696,7 +744,15 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         outcome = runWebhookDemo(parsed);
       }
-      renderVerdict(verdictBannerEl, verdictTitleEl, verdictDescEl, outcome.verdict);
+      renderVerdict(
+        verdictBannerEl,
+        verdictTitleEl,
+        verdictDescEl,
+        verdictRecEl,
+        healthScoreEl,
+        healthBarEl,
+        outcome.verdict
+      );
       metricsEl.textContent = outcome.metricsText;
       renderKpis(kpiGridEl, outcome.kpis);
       renderFindings(anomaliesEl, outcome.findings);
@@ -704,11 +760,21 @@ document.addEventListener("DOMContentLoaded", () => {
       updateRunMeta(actionLabel || "EXECUTER", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'execution JSON.";
-      renderVerdict(verdictBannerEl, verdictTitleEl, verdictDescEl, {
-        level: "critical",
-        title: "VERDICT : ECHEC D'ANALYSE — JSON INVALIDE",
-        desc: msg
-      });
+      renderVerdict(
+        verdictBannerEl,
+        verdictTitleEl,
+        verdictDescEl,
+        verdictRecEl,
+        healthScoreEl,
+        healthBarEl,
+        {
+          level: "critical",
+          healthPct: 0,
+          title: "VERDICT : ECHEC D'ANALYSE — JSON INVALIDE",
+          desc: msg,
+          recommendation: "Action decideur : corriger la syntaxe JSON d'entree avant relance."
+        }
+      );
       metricsEl.textContent = `Erreur : ${msg}`;
       renderKpis(kpiGridEl, []);
       renderFindings(anomaliesEl, [makeFinding(0, "INPUT_ERROR", msg, "critical")]);
@@ -719,6 +785,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (scenarioNominalBtn) {
     scenarioNominalBtn.addEventListener("click", () => {
+      setActiveScenario(scenarioNominalBtn);
       loadSample(modeSelect.value);
       executeCurrent("SCENARIO FLUX NOMINAL");
     });
@@ -726,6 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (scenarioIncidentBtn) {
     scenarioIncidentBtn.addEventListener("click", () => {
+      setActiveScenario(scenarioIncidentBtn);
       inputEl.value = JSON.stringify(buildAnomalySample(modeSelect.value), null, 2);
       executeCurrent("SCENARIO INCIDENT CRITIQUE");
     });
@@ -733,6 +801,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (scenarioSanitizedBtn) {
     scenarioSanitizedBtn.addEventListener("click", () => {
+      setActiveScenario(scenarioSanitizedBtn);
       inputEl.value = JSON.stringify(buildSanitizedSample(modeSelect.value), null, 2);
       executeCurrent("SCENARIO FLUX ASSAINI");
     });
@@ -745,6 +814,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   modeSelect.addEventListener("change", () => {
+    setActiveScenario(scenarioNominalBtn);
     loadSample(modeSelect.value);
     executeCurrent("CHANGEMENT MOTEUR");
   });
@@ -755,16 +825,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (injectBtn) {
     injectBtn.addEventListener("click", () => {
+      setActiveScenario(scenarioIncidentBtn);
       inputEl.value = JSON.stringify(buildAnomalySample(modeSelect.value), null, 2);
       executeCurrent("INJECTION CAS TEST");
     });
   }
 
   resetBtn.addEventListener("click", () => {
+    setActiveScenario(scenarioSanitizedBtn);
     inputEl.value = JSON.stringify(buildSanitizedSample(modeSelect.value), null, 2);
     executeCurrent("REINITIALISATION");
   });
 
+  setActiveScenario(scenarioNominalBtn);
   loadSample(modeSelect.value);
   executeCurrent("INITIALISATION");
 });

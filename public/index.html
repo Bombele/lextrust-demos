@@ -6,14 +6,16 @@
   <title>LEXTRUST · Suite d'Audit &amp; Fiabilisation Opérationnelle</title>
   <style>
     :root {
-      --bg: #060b14;
-      --surface: #0d1628;
-      --surface-2: #14223d;
-      --border: #283f6e;
-      --text: #f5f8ff;
-      --muted: #b6c7ea;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
+      --bg: #050912;
+      --surface: #0c1527;
+      --surface-2: #12203b;
+      --surface-3: #192b4f;
+      --border: #253d6b;
+      --border-strong: #3b62ad;
+      --text: #f6f9ff;
+      --muted: #b4c6ea;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
       --ok: #10b981;
       --warn: #f59e0b;
       --err: #ef4444;
@@ -26,11 +28,15 @@
     }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.16), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.10), transparent 40%),
+        var(--bg);
       color: var(--text);
       font-size: 14.5px;
-      line-height: 1.55;
+      line-height: 1.5;
       padding: 16px;
+      min-height: 100vh;
     }
     .wrap {
       max-width: 1120px;
@@ -42,21 +48,32 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: var(--surface);
+      background: rgba(12, 21, 39, 0.9);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 12px 16px;
       margin-bottom: 14px;
+      backdrop-filter: blur(8px);
     }
     .brand {
-      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
       font-weight: 800;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: #ffffff;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
     }
     .repo-link {
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: 12px;
       color: #93c5fd;
       text-decoration: none;
       word-break: break-all;
@@ -65,30 +82,32 @@
       text-decoration: underline;
     }
     .hero {
-      background: linear-gradient(145deg, #15274d 0%, #0a1120 100%);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.28) 0%, rgba(12, 21, 39, 0.96) 62%);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
       padding: 20px;
       margin-bottom: 14px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
     }
     .kicker {
       display: inline-block;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: #bfdbfe;
-      background: rgba(37, 99, 235, 0.24);
-      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.45);
       border-radius: 999px;
       padding: 4px 12px;
       margin-bottom: 10px;
     }
     h1 {
       font-size: 24px;
-      line-height: 1.25;
+      line-height: 1.22;
       color: #ffffff;
       margin-bottom: 8px;
+      letter-spacing: -0.01em;
     }
     .lead {
       font-size: 14px;
@@ -104,31 +123,33 @@
     .engine-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
     .engine-card h2 {
-      font-size: 15px;
+      font-size: 14.5px;
       color: #ffffff;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .engine-card p {
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--muted);
       margin-bottom: 8px;
     }
     .engine-path {
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11.5px;
       color: #93c5fd;
       word-break: break-all;
     }
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
     }
     .scenarios-bar {
       display: flex;
@@ -140,30 +161,63 @@
       border-bottom: 1px solid var(--border);
     }
     .scenarios-label {
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: #93c5fd;
       margin-right: 4px;
     }
+    button, select {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      flex: 1 1 240px;
+      min-width: 210px;
+    }
     .btn-scenario-ok {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
       color: #a7f3d0;
       font-weight: 700;
     }
+    .btn-scenario-ok.is-active {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    }
     .btn-scenario-err {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
       color: #fecaca;
       font-weight: 700;
     }
+    .btn-scenario-err.is-active {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #f87171;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+    }
     .btn-scenario-fix {
-      background: rgba(59, 130, 246, 0.2);
-      border-color: rgba(96, 165, 250, 0.55);
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(96, 165, 250, 0.45);
       color: #dbeafe;
       font-weight: 700;
+    }
+    .btn-scenario-fix.is-active {
+      background: rgba(59, 130, 246, 0.32);
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
     }
     .toolbar {
       display: flex;
@@ -173,23 +227,9 @@
       margin-bottom: 14px;
     }
     .toolbar label {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       color: #ffffff;
-    }
-    select, button {
-      font-family: inherit;
-      font-size: 13.5px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      padding: 10px 14px;
-      cursor: pointer;
-    }
-    select {
-      background: var(--surface-2);
-      color: var(--text);
-      flex: 1 1 240px;
-      min-width: 220px;
     }
     .btn-primary {
       background: var(--primary);
@@ -211,30 +251,85 @@
       color: var(--text);
       font-weight: 600;
     }
+    .btn-secondary:hover {
+      background: var(--surface-3);
+    }
     .verdict-banner {
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: 14px;
+      padding: 15px 16px;
       margin-bottom: 12px;
-      border: 1px solid rgba(16, 185, 129, 0.5);
-      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.18), rgba(18, 32, 59, 0.92));
     }
     .verdict-banner.is-warn {
-      border-color: rgba(245, 158, 11, 0.6);
-      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.65);
+      background: linear-gradient(120deg, rgba(245, 158, 11, 0.2), rgba(18, 32, 59, 0.92));
     }
     .verdict-banner.is-critical {
-      border-color: rgba(239, 68, 68, 0.65);
-      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.7);
+      background: linear-gradient(120deg, rgba(239, 68, 68, 0.22), rgba(18, 32, 59, 0.92));
+    }
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
     }
     .verdict-title {
       font-size: 15px;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 4px;
+    }
+    .health-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+    .verdict-banner.is-warn .health-pill {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .verdict-banner.is-critical .health-pill {
+      background: rgba(239, 68, 68, 0.26);
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.6);
     }
     .verdict-desc {
       font-size: 13.5px;
       color: var(--text);
+      margin-bottom: 6px;
+    }
+    .verdict-rec {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .health-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(5, 9, 18, 0.75);
+      overflow: hidden;
+    }
+    .health-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--ok);
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .verdict-banner.is-warn .health-fill {
+      background: var(--warn);
+    }
+    .verdict-banner.is-critical .health-fill {
+      background: var(--err);
     }
     .run-bar {
       display: flex;
@@ -244,9 +339,9 @@
       gap: 10px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       font-size: 12.5px;
     }
     .status-strip {
@@ -263,34 +358,35 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .kpi-card {
-      background: var(--surface-2);
+      background: linear-gradient(180deg, var(--surface-2) 0%, rgba(12, 21, 39, 0.95) 100%);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 15px;
+      border-radius: 12px;
+      padding: 12px 14px;
     }
     .kpi-label {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .kpi-value {
       font-family: var(--mono);
-      font-size: 21px;
+      font-size: 19px;
       font-weight: 800;
       color: #ffffff;
+      word-break: break-word;
     }
     .findings-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 15px;
-      margin-bottom: 14px;
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
     }
     .findings-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #ffffff;
       margin-bottom: 8px;
@@ -299,15 +395,15 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 280px;
+      gap: 7px;
+      max-height: 250px;
       overflow-y: auto;
     }
     .finding-item {
-      font-size: 13px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(6, 11, 20, 0.88);
+      font-size: 12.5px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(5, 9, 18, 0.85);
       border-left: 3px solid var(--warn);
       color: var(--text);
       word-break: break-word;
@@ -329,10 +425,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    .json-section:not(.is-collapsed) .json-header {
       margin-bottom: 10px;
     }
     .json-caption {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       color: #ffffff;
     }
@@ -343,19 +441,19 @@
     }
     .io-card label {
       display: block;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--muted);
       margin-bottom: 6px;
     }
     textarea, pre.json-out {
       width: 100%;
-      height: 240px;
+      height: 210px;
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 12px;
+      padding: 10px 12px;
       font-family: var(--mono);
       font-size: 12px;
       line-height: 1.45;
@@ -373,22 +471,31 @@
     }
     @media (max-width: 1024px) {
       body {
-        padding: 12px;
+        padding: 10px;
+      }
+      .hero {
+        padding: 16px;
       }
       h1 {
-        font-size: 21px;
+        font-size: 20px;
       }
       .engines-grid,
-      .kpi-grid,
       .io-stack {
         grid-template-columns: 1fr;
       }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .kpi-value {
+        font-size: 17px;
+      }
       .scenarios-bar button,
       .toolbar button {
-        flex: 1 1 150px;
+        flex: 1 1 130px;
       }
       textarea, pre.json-out {
-        height: 190px;
+        height: 180px;
       }
     }
   </style>
@@ -397,7 +504,10 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <div class="brand">LEXTRUST · SUITE D'AUDIT &amp; CONTRÔLE</div>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>LEXTRUST · SUITE D'AUDIT &amp; CONTRÔLE</span>
+      </div>
       <a class="repo-link" href="https://github.com/Bombele/lextrust-demos" target="_blank" rel="noopener noreferrer">
         github.com/Bombele/lextrust-demos
       </a>
@@ -433,7 +543,7 @@
     <section class="panel" aria-label="Console de démonstration">
       <div class="scenarios-bar">
         <span class="scenarios-label">Scénarios :</span>
-        <button type="button" id="scenario-nominal-btn" class="btn-scenario-ok">1. Flux Nominal</button>
+        <button type="button" id="scenario-nominal-btn" class="btn-scenario-ok is-active">1. Flux Nominal</button>
         <button type="button" id="scenario-incident-btn" class="btn-scenario-err">2. Incident Critique</button>
         <button type="button" id="scenario-sanitized-btn" class="btn-scenario-fix">3. Flux Assaini</button>
       </div>
@@ -451,8 +561,15 @@
       </div>
 
       <div id="demo-verdict" class="verdict-banner" role="status" aria-live="polite">
-        <div id="demo-verdict-title" class="verdict-title">Diagnostic exécutif en cours...</div>
+        <div class="verdict-top">
+          <div id="demo-verdict-title" class="verdict-title">Diagnostic exécutif en cours...</div>
+          <span id="demo-health-score" class="health-pill">Santé : 100%</span>
+        </div>
         <div id="demo-verdict-desc" class="verdict-desc">Analyse des règles de contrôle et d'impact opérationnel.</div>
+        <div id="demo-recommendation" class="verdict-rec">Action recommandée : validation continue avant écriture aval.</div>
+        <div class="health-track" aria-hidden="true">
+          <div id="demo-health-bar" class="health-fill"></div>
+        </div>
       </div>
 
       <div class="run-bar">
@@ -467,10 +584,10 @@
         <ul id="demo-anomalies" class="findings-list"></ul>
       </div>
 
-      <div id="json-section" class="json-section">
+      <div id="json-section" class="json-section is-collapsed">
         <div class="json-header">
           <span class="json-caption">Inspection technique (Payload d'entrée &amp; sortie structurée)</span>
-          <button type="button" id="toggle-json-btn" class="btn-secondary">Masquer / Afficher JSON</button>
+          <button type="button" id="toggle-json-btn" class="btn-secondary">Afficher / Masquer JSON</button>
         </div>
         <div class="io-stack">
           <div class="io-card">
