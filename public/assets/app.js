@@ -253,7 +253,7 @@ function runSkuDemo(records) {
 
   const healthPct =
     records.length > 0
-      ? clampHealth(((validItems.length / records.length) * 100) - criticalCount * 12)
+      ? clampHealth(((validItems.length / records.length) * 100) - criticalCount * 15 - anomalies.length * 5)
       : 100;
 
   const verdict =
@@ -273,7 +273,7 @@ function runSkuDemo(records) {
               ? `VERDICT : ${criticalCount} ANOMALIE(S) CRITIQUE(S) INTERCEPTEE(S) AVANT ERP`
               : `VERDICT : ${anomalies.length} ECART(S) ISOLE(S) POUR CONTROLE`,
           desc: `${validItems.length} lignes retenues (${formatCurrency(totalValue)}) · ${anomalies.length} anomalie(s) isolee(s) (${formatCurrency(blockedValue)} d'exposition potentielle).`,
-          recommendation: "Action decideur : mettre les lignes non conformes en quarantaine et valider le lot assaini avant ecriture ERP."
+          recommendation: "Action decideur : bloquer l'ecriture ERP des lignes non conformes, isoler l'exposition et appliquer le flux assaini."
         };
 
   return {
@@ -405,7 +405,7 @@ function runSlaDemo(payload) {
   }
 
   const slaPct = slaChecked > 0 ? Number(((slaMet / slaChecked) * 100).toFixed(1)) : 100.0;
-  const healthPct = clampHealth(slaPct - criticalCount * 20 - slaBreached * 8);
+  const healthPct = clampHealth(slaPct - criticalCount * 25 - slaBreached * 10);
   const finalStockObj = {};
   for (const [k, v] of stockMap.entries()) {
     finalStockObj[k] = v;
@@ -520,7 +520,7 @@ function runWebhookDemo(events) {
   }
 
   const rate = events.length > 0 ? Math.round((accepted.length / events.length) * 100) : 0;
-  const healthPct = clampHealth(rate - criticalCount * 10);
+  const healthPct = clampHealth(rate - criticalCount * 15 - rejections.length * 5);
   const verdict =
     rejections.length === 0
       ? {
@@ -613,8 +613,8 @@ function renderVerdict(bannerEl, titleEl, descEl, recEl, scoreEl, barEl, verdict
   }
   titleEl.textContent = verdict.title;
   descEl.textContent = verdict.desc;
-  if (recEl && verdict.recommendation) {
-    recEl.textContent = verdict.recommendation;
+  if (recEl) {
+    recEl.textContent = verdict.recommendation || "Action decideur : controle actif.";
   }
   if (scoreEl) {
     scoreEl.textContent = `Sante : ${pct}%`;
