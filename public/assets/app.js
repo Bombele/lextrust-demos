@@ -13,13 +13,6 @@ const SAMPLES = {
       warehouse: "WH-NORTH"
     },
     {
-      sku: "SKU_001",
-      name: "Capteur optique industriel V2 (doublon casse/separateur)",
-      quantity: 10,
-      unit_price: 45.5,
-      warehouse: "WH-NORTH"
-    },
-    {
       sku: "log.pack/042",
       name: "Pack logistique renforce 24u",
       quantity: 85,
@@ -34,31 +27,10 @@ const SAMPLES = {
       warehouse: "WH-SOUTH"
     },
     {
-      sku: "sku-err-qty",
-      name: "Lot anomalie quantite negative",
-      quantity: -4,
-      unit_price: 12.0,
-      warehouse: "WH-NORTH"
-    },
-    {
-      sku: "sku-err-price",
-      name: "Lot anomalie prix invalide",
-      quantity: 15,
-      unit_price: "BAD_PRICE",
-      warehouse: "WH-CENTRAL"
-    },
-    {
-      sku: "   ",
-      name: "Ligne sans SKU",
-      quantity: 5,
-      unit_price: 9.5,
-      warehouse: "WH-SOUTH"
-    },
-    {
       sku: "pack-cable-018",
-      name: "",
-      quantity: 12,
-      unit_price: 6.0,
+      name: "Faisceau de raccordement blindé",
+      quantity: 50,
+      unit_price: 12.5,
       warehouse: "WH-NORTH"
     }
   ],
@@ -83,7 +55,7 @@ const SAMPLES = {
         movement_type: "OUTBOUND",
         quantity: 25,
         target_sla_hours: 24,
-        actual_hours: 29.0
+        actual_hours: 16.0
       },
       {
         movement_id: "MOV-103",
@@ -97,25 +69,9 @@ const SAMPLES = {
         movement_id: "MOV-104",
         sku: "SKU-001",
         movement_type: "ADJUSTMENT",
-        quantity: -10,
+        quantity: 10,
         target_sla_hours: 12,
-        actual_hours: 11.0
-      },
-      {
-        movement_id: "MOV-105",
-        sku: "NET-GW-009",
-        movement_type: "OUTBOUND",
-        quantity: 999,
-        target_sla_hours: 12,
-        actual_hours: 5.0
-      },
-      {
-        movement_id: "MOV-106",
-        sku: "SKU-001",
-        movement_type: "INVALID_TYPE",
-        quantity: 5,
-        target_sla_hours: 12,
-        actual_hours: 3.0
+        actual_hours: 9.0
       }
     ]
   },
@@ -133,30 +89,31 @@ const SAMPLES = {
       data: { warehouse: "WH-NORTH", sku: "LOG-PACK-042", delta: -5 }
     },
     {
-      event_id: "evt-9001",
-      event_type: "ORDER.CREATED",
-      timestamp: "2026-12-11T10:19:00Z",
-      data: { order_ref: "CMD-4410", sku: "SKU-001", qty: 12 }
-    },
-    {
-      event_id: "",
-      event_type: "ORDER.CREATED",
-      timestamp: "2026-12-11T10:20:00Z",
-      data: { order_ref: "CMD-4411" }
-    },
-    {
       event_id: "evt-9003",
-      event_type: "ORDER.CREATED",
+      event_type: "SHIPMENT.DISPATCHED",
       timestamp: "2026-12-11T10:21:00Z",
-      data: "NOT_AN_OBJECT"
-    },
-    {
-      event_id: "evt-9004",
-      event_type: "",
-      timestamp: "2026-12-11T10:22:00Z",
-      data: { order_ref: "CMD-4412" }
+      data: { shipment_ref: "EXP-882", sku: "NET-GW-009", qty: 2 }
     }
   ]
+};
+
+const BUSINESS_LABELS = {
+  MISSING_SKU: "Identifiant article absent — ligne bloquée avant import ERP",
+  DUPLICATE_SKU: "Doublon article détecté après normalisation — risque d'écrasement de stock",
+  MISSING_NAME: "Libellé article manquant — fiche incomplète pour le catalogue",
+  INVALID_QUANTITY: "Quantité non conforme — blocage pour éviter une écriture erronée",
+  INVALID_UNIT_PRICE: "Prix unitaire invalide — blocage pour protéger la valorisation financière",
+  INVALID_RECORD: "Structure d'entrée non conforme — ligne rejetée",
+  UNKNOWN_MOVEMENT_TYPE: "Type de mouvement non reconnu — opération isolée pour contrôle",
+  INVALID_MOVEMENT: "Mouvement mal formé — rejet avant mise à jour du stock",
+  NEGATIVE_STOCK_PROJECTION: "Risque de rupture / stock négatif projeté — expédition à bloquer",
+  SLA_BREACH: "Dépassement de délai SLA — alerte qualité de service opérationnel",
+  MALFORMED_EVENT: "Événement webhook mal formé — rejet immédiat",
+  MISSING_OR_OVERSIZED_EVENT_ID: "Clé d'idempotence absente ou trop longue — événement rejeté",
+  DUPLICATE_EVENT_ID: "Rejeu webhook en doublon neutralisé — double exécution évitée",
+  MISSING_METADATA: "Métadonnées obligatoires absentes (type ou horodatage) — événement rejeté",
+  INVALID_DATA_PAYLOAD: "Charge utile 'data' invalide — événement rejeté",
+  INPUT_ERROR: "JSON d'entrée invalide — correction requise avant exécution"
 };
 
 function canonicalSku(raw) {
@@ -179,10 +136,22 @@ function formatClockNow() {
   return `${hh}:${mm}:${ss}`;
 }
 
-function makeFinding(index, code, message, severity) {
+function formatCurrency(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0.00";
+  return num.toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function makeFinding(index, code, detail, severity) {
+  const sev = severity === "critical" ? "critical" : "warn";
+  const sevLabel = sev === "critical" ? "CRITIQUE" : "ALERTE";
+  const biz = BUSINESS_LABELS[code] || "Anomalie détectée par le moteur de contrôle";
   return {
-    severity: severity === "critical" ? "critical" : "warn",
-    text: `[#${index}] [${severity === "critical" ? "CRITIQUE" : "ALERTE"}] ${code} — ${message}`
+    severity: sev,
+    text: `[#${index}] [${sevLabel}] ${biz} (${code}) — ${detail}`
   };
 }
 
@@ -200,12 +169,14 @@ function runSkuDemo(records) {
   const findings = [];
   let totalUnits = 0;
   let totalValue = 0;
+  let criticalCount = 0;
 
   for (let i = 0; i < records.length; i += 1) {
     const row = records[i];
     if (!row || typeof row !== "object" || Array.isArray(row)) {
       anomalies.push({ index: i, code: "INVALID_RECORD", message: "Entrée non objet." });
       findings.push(makeFinding(i, "INVALID_RECORD", "Entrée non objet.", "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -222,6 +193,7 @@ function runSkuDemo(records) {
     if (!sku) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "MISSING_SKU", message: "SKU absent après normalisation." });
       findings.push(makeFinding(i, "MISSING_SKU", "SKU absent après normalisation.", "critical"));
+      criticalCount += 1;
       continue;
     }
     if (seen.has(sku)) {
@@ -237,11 +209,13 @@ function runSkuDemo(records) {
     if (!Number.isInteger(qtyNum) || qtyNum <= 0) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "INVALID_QUANTITY", message: `Quantité invalide pour '${sku}'.` });
       findings.push(makeFinding(i, "INVALID_QUANTITY", `Quantité invalide pour '${sku}'.`, "critical"));
+      criticalCount += 1;
       continue;
     }
     if (priceNum === null) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "INVALID_UNIT_PRICE", message: `Prix unitaire invalide pour '${sku}'.` });
       findings.push(makeFinding(i, "INVALID_UNIT_PRICE", `Prix unitaire invalide pour '${sku}'.`, "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -261,28 +235,44 @@ function runSkuDemo(records) {
     });
   }
 
-  const report = {
-    valid_items: validItems,
-    anomalies,
-    summary: {
-      input_records: records.length,
-      valid_records: validItems.length,
-      anomaly_records: anomalies.length,
-      total_units: totalUnits,
-      total_inventory_value: totalValue
-    }
-  };
+  const verdict =
+    anomalies.length === 0
+      ? {
+          level: "ok",
+          title: "VERDICT : FLUX CATALOGUE CONFORME — PRÊT POUR INTÉGRATION ERP",
+          desc: `${validItems.length}/${records.length} lignes validées sans anomalie · ${formatCurrency(totalValue)} de stock validé.`
+        }
+      : {
+          level: criticalCount > 0 ? "critical" : "warn",
+          title:
+            criticalCount > 0
+              ? `VERDICT : ${criticalCount} ANOMALIE(S) CRITIQUE(S) INTERCEPTÉE(S) AVANT ERP`
+              : `VERDICT : ${anomalies.length} ÉCART(S) ISOLÉ(S) POUR CONTRÔLE`,
+          desc: `${validItems.length} lignes saines retenues · ${anomalies.length} ligne(s) bloquée(s) ou signalée(s) sur ${formatCurrency(totalValue)} validés.`
+        };
 
   return {
-    metricsText: `SKU · Valides: ${validItems.length}/${records.length} · Anomalies: ${anomalies.length} · Valeur: ${totalValue.toFixed(2)}`,
+    metricsText: `SKU · Valides: ${validItems.length}/${records.length} · Anomalies: ${anomalies.length} · Valeur validée: ${formatCurrency(totalValue)}`,
+    verdict,
     kpis: [
       { label: "Lignes analysées", value: String(records.length) },
-      { label: "Articles valides", value: String(validItems.length) },
+      { label: "Articles validés", value: String(validItems.length) },
       { label: "Anomalies bloquées", value: String(anomalies.length) },
-      { label: "Valeur stock validée", value: totalValue.toFixed(2) }
+      { label: "Valeur stock validée", value: formatCurrency(totalValue) }
     ],
     findings,
-    report
+    report: {
+      valid_items: validItems,
+      anomalies,
+      summary: {
+        input_records: records.length,
+        valid_records: validItems.length,
+        anomaly_records: anomalies.length,
+        critical_anomalies: criticalCount,
+        total_units: totalUnits,
+        total_inventory_value: totalValue
+      }
+    }
   };
 }
 
@@ -315,12 +305,14 @@ function runSlaDemo(payload) {
   let slaChecked = 0;
   let slaMet = 0;
   let slaBreached = 0;
+  let criticalCount = 0;
 
   for (let i = 0; i < movements.length; i += 1) {
     const mov = movements[i];
     if (!mov || typeof mov !== "object") {
       anomalies.push({ index: i, code: "INVALID_MOVEMENT", message: "Mouvement non objet." });
       findings.push(makeFinding(i, "INVALID_MOVEMENT", "Mouvement non objet.", "critical"));
+      criticalCount += 1;
       continue;
     }
     const movId = typeof mov.movement_id === "string" && mov.movement_id.trim() ? mov.movement_id.trim() : `MOV-${i}`;
@@ -338,6 +330,7 @@ function runSlaDemo(payload) {
     if (!Number.isFinite(qty)) {
       anomalies.push({ index: i, code: "INVALID_QUANTITY", message: `${movId} : quantité invalide.` });
       findings.push(makeFinding(i, "INVALID_QUANTITY", `${movId} : quantité invalide.`, "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -352,6 +345,7 @@ function runSlaDemo(payload) {
         message: `${movId} (${sku}) : projection négative (${projected}).`
       });
       findings.push(makeFinding(i, "NEGATIVE_STOCK_PROJECTION", `${movId} (${sku}) : projection négative (${projected}).`, "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -390,23 +384,25 @@ function runSlaDemo(payload) {
     finalStockObj[k] = v;
   }
 
-  const report = {
-    movements: reconciled,
-    final_stock_by_sku: finalStockObj,
-    anomalies,
-    summary: {
-      input_movements: movements.length,
-      reconciled_movements: reconciled.length,
-      anomaly_count: anomalies.length,
-      sla_checked: slaChecked,
-      sla_met: slaMet,
-      sla_breached: slaBreached,
-      sla_compliance_pct: slaPct
-    }
-  };
+  const verdict =
+    anomalies.length === 0
+      ? {
+          level: "ok",
+          title: `VERDICT : STOCK & SLA SOUS CONTRÔLE (${slaPct}% CONFORMITÉ)`,
+          desc: `${reconciled.length}/${movements.length} mouvements réconciliés · Aucune rupture de stock projetée ni dépassement SLA.`
+        }
+      : {
+          level: criticalCount > 0 ? "critical" : "warn",
+          title:
+            criticalCount > 0
+              ? `VERDICT : RISQUE RUPTURE STOCK / ÉCART SLA (${anomalies.length} ALERTE(S))`
+              : `VERDICT : ${anomalies.length} DÉPASSEMENT(S) SLA DÉTECTÉ(S) (${slaPct}% CONFORMITÉ)`,
+          desc: `${reconciled.length}/${movements.length} mouvements réconciliés · ${criticalCount} projection(s) négative(s) bloquée(s).`
+        };
 
   return {
     metricsText: `SLA · Réconciliés: ${reconciled.length}/${movements.length} · Conformité SLA: ${slaPct}% · Écarts: ${anomalies.length}`,
+    verdict,
     kpis: [
       { label: "Mouvements reçus", value: String(movements.length) },
       { label: "Réconciliés", value: String(reconciled.length) },
@@ -414,7 +410,21 @@ function runSlaDemo(payload) {
       { label: "Écarts & alertes", value: String(anomalies.length) }
     ],
     findings,
-    report
+    report: {
+      movements: reconciled,
+      final_stock_by_sku: finalStockObj,
+      anomalies,
+      summary: {
+        input_movements: movements.length,
+        reconciled_movements: reconciled.length,
+        anomaly_count: anomalies.length,
+        critical_anomalies: criticalCount,
+        sla_checked: slaChecked,
+        sla_met: slaMet,
+        sla_breached: slaBreached,
+        sla_compliance_pct: slaPct
+      }
+    }
   };
 }
 
@@ -430,12 +440,14 @@ function runWebhookDemo(events) {
   const accepted = [];
   const rejections = [];
   const findings = [];
+  let criticalCount = 0;
 
   for (let i = 0; i < events.length; i += 1) {
     const evt = events[i];
     if (!evt || typeof evt !== "object" || Array.isArray(evt)) {
       rejections.push({ index: i, code: "MALFORMED_EVENT", message: "Événement non objet." });
       findings.push(makeFinding(i, "MALFORMED_EVENT", "Événement non objet.", "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -447,6 +459,7 @@ function runWebhookDemo(events) {
     if (!eventId || eventId.length > 128) {
       rejections.push({ index: i, code: "MISSING_OR_OVERSIZED_EVENT_ID", message: "event_id absent ou trop long." });
       findings.push(makeFinding(i, "MISSING_OR_OVERSIZED_EVENT_ID", "event_id absent ou trop long.", "critical"));
+      criticalCount += 1;
       continue;
     }
     if (seenIds.has(eventId)) {
@@ -462,6 +475,7 @@ function runWebhookDemo(events) {
     if (!dataObj || typeof dataObj !== "object" || Array.isArray(dataObj)) {
       rejections.push({ index: i, code: "INVALID_DATA_PAYLOAD", message: `${eventId} : champ 'data' invalide.` });
       findings.push(makeFinding(i, "INVALID_DATA_PAYLOAD", `${eventId} : champ 'data' invalide.`, "critical"));
+      criticalCount += 1;
       continue;
     }
 
@@ -474,27 +488,53 @@ function runWebhookDemo(events) {
     });
   }
 
-  const report = {
-    accepted_events: accepted,
-    rejections,
-    summary: {
-      input_events: events.length,
-      accepted_events: accepted.length,
-      rejected_events: rejections.length
-    }
-  };
+  const rate = events.length > 0 ? Math.round((accepted.length / events.length) * 100) : 0;
+  const verdict =
+    rejections.length === 0
+      ? {
+          level: "ok",
+          title: "VERDICT : 100% DES ÉVÉNEMENTS VALIDÉS & IDEMPOTENTS",
+          desc: `${accepted.length}/${events.length} webhooks acceptés sans doublon ni charge invalide.`
+        }
+      : {
+          level: criticalCount > 0 ? "critical" : "warn",
+          title: `VERDICT : ${rejections.length} ÉVÉNEMENT(S) BLOQUÉ(S) PAR LE GARDE-FOU (${rate}% ACCEPTÉS)`,
+          desc: `${accepted.length} événement(s) transmis · ${rejections.length} rejet(s) / doublon(s) neutralisé(s) avant traitement.`
+        };
 
   return {
-    metricsText: `WEBHOOK · Acceptés: ${accepted.length}/${events.length} · Rejetés: ${rejections.length}`,
+    metricsText: `WEBHOOK · Acceptés: ${accepted.length}/${events.length} · Rejetés: ${rejections.length} · Taux: ${rate}%`,
+    verdict,
     kpis: [
       { label: "Événements reçus", value: String(events.length) },
       { label: "Acceptés (idempotents)", value: String(accepted.length) },
-      { label: "Rejetés", value: String(rejections.length) },
-      { label: "Taux d'acceptation", value: events.length > 0 ? `${Math.round((accepted.length / events.length) * 100)}%` : "0%" }
+      { label: "Rejetés / doublons", value: String(rejections.length) },
+      { label: "Taux d'acceptation", value: `${rate}%` }
     ],
     findings,
-    report
+    report: {
+      accepted_events: accepted,
+      rejections,
+      summary: {
+        input_events: events.length,
+        accepted_events: accepted.length,
+        rejected_events: rejections.length,
+        critical_rejections: criticalCount
+      }
+    }
   };
+}
+
+function renderVerdict(bannerEl, titleEl, descEl, verdict) {
+  if (!bannerEl || !titleEl || !descEl || !verdict) return;
+  bannerEl.classList.remove("is-warn", "is-critical");
+  if (verdict.level === "critical") {
+    bannerEl.classList.add("is-critical");
+  } else if (verdict.level === "warn") {
+    bannerEl.classList.add("is-warn");
+  }
+  titleEl.textContent = verdict.title;
+  descEl.textContent = verdict.desc;
 }
 
 function renderKpis(container, kpis) {
@@ -527,7 +567,7 @@ function renderFindings(container, findings) {
   if (!findings || findings.length === 0) {
     const okItem = document.createElement("li");
     okItem.className = "finding-item finding-ok";
-    okItem.textContent = "Aucune anomalie ni rejet détecté sur ce jeu d'entrée.";
+    okItem.textContent = "Aucune anomalie ni rejet détecté — flux conforme aux règles de contrôle.";
     nodes.push(okItem);
     container.replaceChildren(...nodes);
     return;
@@ -556,8 +596,10 @@ function buildAnomalySample(mode) {
   if (mode === "sku") {
     return [
       ...SAMPLES.sku,
-      { sku: "sku-001", name: "Doublon injecté", quantity: 3, unit_price: 45.5, warehouse: "WH-NORTH" },
-      { sku: "sku-neg", name: "Stock négatif injecté", quantity: -10, unit_price: 15.0, warehouse: "WH-SOUTH" }
+      { sku: "SKU-001", name: "Doublon normalisé injecté", quantity: 8, unit_price: 45.5, warehouse: "WH-NORTH" },
+      { sku: "sku-neg", name: "Quantité négative injectée", quantity: -12, unit_price: 25.0, warehouse: "WH-SOUTH" },
+      { sku: "sku-err-price", name: "Prix corrompu injecté", quantity: 10, unit_price: "CORRUPTED", warehouse: "WH-CENTRAL" },
+      { sku: "   ", name: "Ligne sans identifiant SKU", quantity: 5, unit_price: 15.0, warehouse: "WH-NORTH" }
     ];
   }
   if (mode === "sla") {
@@ -565,13 +607,16 @@ function buildAnomalySample(mode) {
       opening_stock: { ...SAMPLES.sla.opening_stock },
       movements: [
         ...SAMPLES.sla.movements,
-        { movement_id: "MOV-999", sku: "SKU-001", movement_type: "OUTBOUND", quantity: 9999, target_sla_hours: 4, actual_hours: 12 }
+        { movement_id: "MOV-205", sku: "LOG-PACK-042", movement_type: "OUTBOUND", quantity: 20, target_sla_hours: 12, actual_hours: 26.5 },
+        { movement_id: "MOV-999", sku: "SKU-001", movement_type: "OUTBOUND", quantity: 9999, target_sla_hours: 4, actual_hours: 12.0 }
       ]
     };
   }
   return [
     ...SAMPLES.webhook,
-    { event_id: "evt-9001", event_type: "ORDER.CREATED", timestamp: "2026-12-11T10:30:00Z", data: { replay: true } }
+    { event_id: "evt-9001", event_type: "ORDER.CREATED", timestamp: "2026-12-11T10:30:00Z", data: { replay: true } },
+    { event_id: "", event_type: "ORDER.CREATED", timestamp: "2026-12-11T10:31:00Z", data: { order_ref: "CMD-9999" } },
+    { event_id: "evt-9009", event_type: "ORDER.CREATED", timestamp: "2026-12-11T10:32:00Z", data: "INVALID_PAYLOAD" }
   ];
 }
 
@@ -580,6 +625,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const runBtn = document.getElementById("run-demo-btn");
   const injectBtn = document.getElementById("inject-anomaly-btn");
   const resetBtn = document.getElementById("reset-sample-btn");
+  const toggleJsonBtn = document.getElementById("toggle-json-btn");
+  const jsonSectionEl = document.getElementById("json-section");
+  const verdictBannerEl = document.getElementById("demo-verdict");
+  const verdictTitleEl = document.getElementById("demo-verdict-title");
+  const verdictDescEl = document.getElementById("demo-verdict-desc");
   const metricsEl = document.getElementById("demo-metrics");
   const runMetaEl = document.getElementById("demo-run-meta");
   const kpiGridEl = document.getElementById("demo-kpi-grid");
@@ -619,6 +669,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         outcome = runWebhookDemo(parsed);
       }
+      renderVerdict(verdictBannerEl, verdictTitleEl, verdictDescEl, outcome.verdict);
       metricsEl.textContent = outcome.metricsText;
       renderKpis(kpiGridEl, outcome.kpis);
       renderFindings(anomaliesEl, outcome.findings);
@@ -626,12 +677,23 @@ document.addEventListener("DOMContentLoaded", () => {
       updateRunMeta(actionLabel || "EXÉCUTER", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'exécution JSON.";
+      renderVerdict(verdictBannerEl, verdictTitleEl, verdictDescEl, {
+        level: "critical",
+        title: "VERDICT : ÉCHEC D'ANALYSE — JSON INVALIDE",
+        desc: msg
+      });
       metricsEl.textContent = `Erreur : ${msg}`;
       renderKpis(kpiGridEl, []);
       renderFindings(anomaliesEl, [makeFinding(0, "INPUT_ERROR", msg, "critical")]);
       outputEl.textContent = JSON.stringify({ error: msg }, null, 2);
       updateRunMeta(actionLabel || "EXÉCUTER", false);
     }
+  }
+
+  if (toggleJsonBtn && jsonSectionEl) {
+    toggleJsonBtn.addEventListener("click", () => {
+      jsonSectionEl.classList.toggle("is-collapsed");
+    });
   }
 
   modeSelect.addEventListener("change", () => {
