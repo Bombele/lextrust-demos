@@ -138,11 +138,17 @@ function formatClockNow() {
 
 function formatCurrency(val) {
   const num = Number(val);
-  if (!Number.isFinite(num)) return "0.00";
+  if (!Number.isFinite(num)) return "0,00";
   return num.toLocaleString("fr-FR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
+}
+
+function formatInt(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0";
+  return Math.round(num).toLocaleString("fr-FR");
 }
 
 function clampHealth(val) {
@@ -279,6 +285,15 @@ function runSkuDemo(records) {
   return {
     metricsText: `SKU · Valides: ${validItems.length}/${records.length} · Anomalies: ${anomalies.length} · Valeur validee: ${formatCurrency(totalValue)}`,
     verdict,
+    simBase: {
+      sampleSize: Math.max(1, records.length),
+      anomalyRatio: records.length > 0 ? anomalies.length / records.length : 0,
+      unitExposure:
+        anomalies.length > 0
+          ? Math.max(95, blockedValue / Math.max(1, anomalies.length))
+          : Math.max(120, totalValue / Math.max(1, validItems.length)) * 0.08,
+      minutesPerItem: 1.4
+    },
     kpis: [
       { label: "Lignes analysees", value: String(records.length) },
       { label: "Articles valides", value: String(validItems.length) },
@@ -434,6 +449,12 @@ function runSlaDemo(payload) {
   return {
     metricsText: `SLA · Reconcilies: ${reconciled.length}/${movements.length} · Conformite SLA: ${slaPct}% · Ecarts: ${anomalies.length}`,
     verdict,
+    simBase: {
+      sampleSize: Math.max(1, movements.length),
+      anomalyRatio: movements.length > 0 ? anomalies.length / movements.length : 0,
+      unitExposure: anomalies.length > 0 ? 185 : 38,
+      minutesPerItem: 1.8
+    },
     kpis: [
       { label: "Mouvements recus", value: String(movements.length) },
       { label: "Reconcilies", value: String(reconciled.length) },
@@ -541,6 +562,12 @@ function runWebhookDemo(events) {
   return {
     metricsText: `WEBHOOK · Acceptes: ${accepted.length}/${events.length} · Rejetes: ${rejections.length} · Taux: ${rate}%`,
     verdict,
+    simBase: {
+      sampleSize: Math.max(1, events.length),
+      anomalyRatio: events.length > 0 ? rejections.length / events.length : 0,
+      unitExposure: rejections.length > 0 ? 140 : 25,
+      minutesPerItem: 0.9
+    },
     kpis: [
       { label: "Evenements recus", value: String(events.length) },
       { label: "Acceptes (idempotents)", value: String(accepted.length) },
@@ -699,6 +726,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const runMetaEl = document.getElementById("demo-run-meta");
   const kpiGridEl = document.getElementById("demo-kpi-grid");
   const anomaliesEl = document.getElementById("demo-anomalies");
+  const simRangeEl = document.getElementById("sim-volume-range");
+  const simVolValEl = document.getElementById("sim-volume-val");
+  const simProtectedEl = document.getElementById("sim-protected-val");
+  const simHoursEl = document.getElementById("sim-hours-saved");
   const inputEl = document.getElementById("demo-input");
   const outputEl = document.getElementById("demo-output");
 
@@ -707,6 +738,31 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let runCount = 0;
+  let lastSimBase = {
+    sampleSize: 4,
+    anomalyRatio: 0,
+    unitExposure: 45,
+    minutesPerItem: 1.4
+  };
+
+  function updateSimulator() {
+    if (!simRangeEl) return;
+    const monthlyVol = Math.max(1000, Math.min(100000, Number(simRangeEl.value) || 10000));
+    const effectiveRatio = Math.max(0.06, lastSimBase.anomalyRatio);
+    const projectedIncidents = monthlyVol * effectiveRatio;
+    const protectedAmount = projectedIncidents * lastSimBase.unitExposure;
+    const hoursSaved = (monthlyVol * lastSimBase.minutesPerItem) / 60;
+
+    if (simVolValEl) {
+      simVolValEl.textContent = `${formatInt(monthlyVol)} flux / mois`;
+    }
+    if (simProtectedEl) {
+      simProtectedEl.textContent = `${formatCurrency(protectedAmount)} / mois`;
+    }
+    if (simHoursEl) {
+      simHoursEl.textContent = `${hoursSaved.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h / mois`;
+    }
+  }
 
   function setActiveScenario(activeBtn) {
     const buttons = [scenarioNominalBtn, scenarioIncidentBtn, scenarioSanitizedBtn];
@@ -757,6 +813,10 @@ document.addEventListener("DOMContentLoaded", () => {
       renderKpis(kpiGridEl, outcome.kpis);
       renderFindings(anomaliesEl, outcome.findings);
       outputEl.textContent = JSON.stringify(outcome.report, null, 2);
+      if (outcome.simBase) {
+        lastSimBase = outcome.simBase;
+      }
+      updateSimulator();
       updateRunMeta(actionLabel || "EXECUTER", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'execution JSON.";
@@ -779,8 +839,15 @@ document.addEventListener("DOMContentLoaded", () => {
       renderKpis(kpiGridEl, []);
       renderFindings(anomaliesEl, [makeFinding(0, "INPUT_ERROR", msg, "critical")]);
       outputEl.textContent = JSON.stringify({ error: msg }, null, 2);
+      updateSimulator();
       updateRunMeta(actionLabel || "EXECUTER", false);
     }
+  }
+
+  if (simRangeEl) {
+    simRangeEl.addEventListener("input", () => {
+      updateSimulator();
+    });
   }
 
   if (scenarioNominalBtn) {
