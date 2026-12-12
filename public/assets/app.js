@@ -171,6 +171,21 @@ function parseNonNegativeFloat(val) {
   return num;
 }
 
+function formatClockNow() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
+function makeFinding(index, code, message, severity) {
+  return {
+    severity: severity === "critical" ? "critical" : "warn",
+    text: `[#${index}] [${severity === "critical" ? "CRITIQUE" : "ALERTE"}] ${code} — ${message}`
+  };
+}
+
 function runSkuDemo(records) {
   if (!Array.isArray(records)) {
     throw new Error("Entrée SKU : un tableau JSON est attendu.");
@@ -182,6 +197,7 @@ function runSkuDemo(records) {
   const seen = new Set();
   const validItems = [];
   const anomalies = [];
+  const findings = [];
   let totalUnits = 0;
   let totalValue = 0;
 
@@ -189,6 +205,7 @@ function runSkuDemo(records) {
     const row = records[i];
     if (!row || typeof row !== "object" || Array.isArray(row)) {
       anomalies.push({ index: i, code: "INVALID_RECORD", message: "Entrée non objet." });
+      findings.push(makeFinding(i, "INVALID_RECORD", "Entrée non objet.", "critical"));
       continue;
     }
 
@@ -204,22 +221,27 @@ function runSkuDemo(records) {
 
     if (!sku) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "MISSING_SKU", message: "SKU absent après normalisation." });
+      findings.push(makeFinding(i, "MISSING_SKU", "SKU absent après normalisation.", "critical"));
       continue;
     }
     if (seen.has(sku)) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "DUPLICATE_SKU", message: `Doublon SKU '${sku}'.` });
+      findings.push(makeFinding(i, "DUPLICATE_SKU", `Doublon SKU '${sku}' bloqué.`, "warn"));
       continue;
     }
     if (!name) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "MISSING_NAME", message: `Nom manquant pour '${sku}'.` });
+      findings.push(makeFinding(i, "MISSING_NAME", `Nom manquant pour '${sku}'.`, "warn"));
       continue;
     }
     if (!Number.isInteger(qtyNum) || qtyNum <= 0) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "INVALID_QUANTITY", message: `Quantité invalide pour '${sku}'.` });
+      findings.push(makeFinding(i, "INVALID_QUANTITY", `Quantité invalide pour '${sku}'.`, "critical"));
       continue;
     }
     if (priceNum === null) {
       anomalies.push({ index: i, raw_sku: rawSku, code: "INVALID_UNIT_PRICE", message: `Prix unitaire invalide pour '${sku}'.` });
+      findings.push(makeFinding(i, "INVALID_UNIT_PRICE", `Prix unitaire invalide pour '${sku}'.`, "critical"));
       continue;
     }
 
@@ -256,10 +278,10 @@ function runSkuDemo(records) {
     kpis: [
       { label: "Lignes analysées", value: String(records.length) },
       { label: "Articles valides", value: String(validItems.length) },
-      { label: "Anomalies détectées", value: String(anomalies.length) },
+      { label: "Anomalies bloquées", value: String(anomalies.length) },
       { label: "Valeur stock validée", value: totalValue.toFixed(2) }
     ],
-    findings: anomalies.map((a) => `[#${a.index}] ${a.code} — ${a.message}`),
+    findings,
     report
   };
 }
@@ -289,6 +311,7 @@ function runSlaDemo(payload) {
   const allowedTypes = new Set(["INBOUND", "OUTBOUND", "ADJUSTMENT", "DAMAGED"]);
   const reconciled = [];
   const anomalies = [];
+  const findings = [];
   let slaChecked = 0;
   let slaMet = 0;
   let slaBreached = 0;
@@ -297,6 +320,7 @@ function runSlaDemo(payload) {
     const mov = movements[i];
     if (!mov || typeof mov !== "object") {
       anomalies.push({ index: i, code: "INVALID_MOVEMENT", message: "Mouvement non objet." });
+      findings.push(makeFinding(i, "INVALID_MOVEMENT", "Mouvement non objet.", "critical"));
       continue;
     }
     const movId = typeof mov.movement_id === "string" && mov.movement_id.trim() ? mov.movement_id.trim() : `MOV-${i}`;
@@ -308,10 +332,12 @@ function runSlaDemo(payload) {
 
     if (!sku || !allowedTypes.has(mType)) {
       anomalies.push({ index: i, code: "UNKNOWN_MOVEMENT_TYPE", message: `${movId} : type '${mType || "N/A"}' non supporté.` });
+      findings.push(makeFinding(i, "UNKNOWN_MOVEMENT_TYPE", `${movId} : type '${mType || "N/A"}' non supporté.`, "warn"));
       continue;
     }
     if (!Number.isFinite(qty)) {
       anomalies.push({ index: i, code: "INVALID_QUANTITY", message: `${movId} : quantité invalide.` });
+      findings.push(makeFinding(i, "INVALID_QUANTITY", `${movId} : quantité invalide.`, "critical"));
       continue;
     }
 
@@ -325,6 +351,7 @@ function runSlaDemo(payload) {
         code: "NEGATIVE_STOCK_PROJECTION",
         message: `${movId} (${sku}) : projection négative (${projected}).`
       });
+      findings.push(makeFinding(i, "NEGATIVE_STOCK_PROJECTION", `${movId} (${sku}) : projection négative (${projected}).`, "critical"));
       continue;
     }
 
@@ -343,6 +370,7 @@ function runSlaDemo(payload) {
           code: "SLA_BREACH",
           message: `${movId} (${sku}) : délai ${actualHours}h > SLA ${targetSla}h.`
         });
+        findings.push(makeFinding(i, "SLA_BREACH", `${movId} (${sku}) : délai ${actualHours}h > SLA ${targetSla}h.`, "warn"));
       }
     }
 
@@ -385,7 +413,7 @@ function runSlaDemo(payload) {
       { label: "Conformité SLA", value: `${slaPct}%` },
       { label: "Écarts & alertes", value: String(anomalies.length) }
     ],
-    findings: anomalies.map((a) => `[#${a.index}] ${a.code} — ${a.message}`),
+    findings,
     report
   };
 }
@@ -401,11 +429,13 @@ function runWebhookDemo(events) {
   const seenIds = new Set();
   const accepted = [];
   const rejections = [];
+  const findings = [];
 
   for (let i = 0; i < events.length; i += 1) {
     const evt = events[i];
     if (!evt || typeof evt !== "object" || Array.isArray(evt)) {
       rejections.push({ index: i, code: "MALFORMED_EVENT", message: "Événement non objet." });
+      findings.push(makeFinding(i, "MALFORMED_EVENT", "Événement non objet.", "critical"));
       continue;
     }
 
@@ -416,18 +446,22 @@ function runWebhookDemo(events) {
 
     if (!eventId || eventId.length > 128) {
       rejections.push({ index: i, code: "MISSING_OR_OVERSIZED_EVENT_ID", message: "event_id absent ou trop long." });
+      findings.push(makeFinding(i, "MISSING_OR_OVERSIZED_EVENT_ID", "event_id absent ou trop long.", "critical"));
       continue;
     }
     if (seenIds.has(eventId)) {
       rejections.push({ index: i, code: "DUPLICATE_EVENT_ID", message: `Doublon rejeté (idempotence) : '${eventId}'.` });
+      findings.push(makeFinding(i, "DUPLICATE_EVENT_ID", `Doublon rejeté (idempotence) : '${eventId}'.`, "warn"));
       continue;
     }
     if (!eventType || !timestamp) {
       rejections.push({ index: i, code: "MISSING_METADATA", message: `${eventId} : event_type ou timestamp manquant.` });
+      findings.push(makeFinding(i, "MISSING_METADATA", `${eventId} : event_type ou timestamp manquant.`, "warn"));
       continue;
     }
     if (!dataObj || typeof dataObj !== "object" || Array.isArray(dataObj)) {
       rejections.push({ index: i, code: "INVALID_DATA_PAYLOAD", message: `${eventId} : champ 'data' invalide.` });
+      findings.push(makeFinding(i, "INVALID_DATA_PAYLOAD", `${eventId} : champ 'data' invalide.`, "critical"));
       continue;
     }
 
@@ -458,7 +492,7 @@ function runWebhookDemo(events) {
       { label: "Rejetés", value: String(rejections.length) },
       { label: "Taux d'acceptation", value: events.length > 0 ? `${Math.round((accepted.length / events.length) * 100)}%` : "0%" }
     ],
-    findings: rejections.map((r) => `[#${r.index}] ${r.code} — ${r.message}`),
+    findings,
     report
   };
 }
@@ -501,9 +535,10 @@ function renderFindings(container, findings) {
 
   const limit = Math.min(findings.length, MAX_DISPLAY_ROWS);
   for (let i = 0; i < limit; i += 1) {
+    const item = findings[i];
     const li = document.createElement("li");
-    li.className = "finding-item";
-    li.textContent = findings[i];
+    li.className = item && item.severity === "critical" ? "finding-item finding-critical" : "finding-item";
+    li.textContent = typeof item === "string" ? item : item.text;
     nodes.push(li);
   }
 
@@ -546,6 +581,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const injectBtn = document.getElementById("inject-anomaly-btn");
   const resetBtn = document.getElementById("reset-sample-btn");
   const metricsEl = document.getElementById("demo-metrics");
+  const runMetaEl = document.getElementById("demo-run-meta");
   const kpiGridEl = document.getElementById("demo-kpi-grid");
   const anomaliesEl = document.getElementById("demo-anomalies");
   const inputEl = document.getElementById("demo-input");
@@ -555,12 +591,23 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  let runCount = 0;
+
+  function updateRunMeta(actionLabel, ok) {
+    runCount += 1;
+    const ts = formatClockNow();
+    if (runMetaEl) {
+      runMetaEl.textContent = `Exécutions : ${runCount} · Action : ${actionLabel} · Dernier passage : ${ts}`;
+      runMetaEl.style.color = ok ? "#93c5fd" : "#fca5a5";
+    }
+  }
+
   function loadSample(mode) {
     const sample = SAMPLES[mode] ?? SAMPLES.sku;
     inputEl.value = JSON.stringify(sample, null, 2);
   }
 
-  function executeCurrent() {
+  function executeCurrent(actionLabel) {
     const mode = modeSelect.value;
     try {
       const parsed = JSON.parse(inputEl.value);
@@ -576,34 +623,38 @@ document.addEventListener("DOMContentLoaded", () => {
       renderKpis(kpiGridEl, outcome.kpis);
       renderFindings(anomaliesEl, outcome.findings);
       outputEl.textContent = JSON.stringify(outcome.report, null, 2);
+      updateRunMeta(actionLabel || "EXÉCUTER", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'exécution JSON.";
       metricsEl.textContent = `Erreur : ${msg}`;
       renderKpis(kpiGridEl, []);
-      renderFindings(anomaliesEl, [msg]);
+      renderFindings(anomaliesEl, [makeFinding(0, "INPUT_ERROR", msg, "critical")]);
       outputEl.textContent = JSON.stringify({ error: msg }, null, 2);
+      updateRunMeta(actionLabel || "EXÉCUTER", false);
     }
   }
 
   modeSelect.addEventListener("change", () => {
     loadSample(modeSelect.value);
-    executeCurrent();
+    executeCurrent("CHANGEMENT MOTEUR");
   });
 
-  runBtn.addEventListener("click", executeCurrent);
+  runBtn.addEventListener("click", () => {
+    executeCurrent("EXÉCUTER");
+  });
 
   if (injectBtn) {
     injectBtn.addEventListener("click", () => {
       inputEl.value = JSON.stringify(buildAnomalySample(modeSelect.value), null, 2);
-      executeCurrent();
+      executeCurrent("INJECTION CAS TEST");
     });
   }
 
   resetBtn.addEventListener("click", () => {
     loadSample(modeSelect.value);
-    executeCurrent();
+    executeCurrent("RÉINITIALISATION");
   });
 
   loadSample(modeSelect.value);
-  executeCurrent();
+  executeCurrent("INITIALISATION");
 });
