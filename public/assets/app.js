@@ -795,6 +795,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   function syncEngineCards(mode) {
+    const normalized = mode === "sla" || mode === "webhook" ? mode : "sku";
     const map = [
       { key: "sku", card: engineCardSku },
       { key: "sla", card: engineCardSla },
@@ -803,12 +804,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const activeFlags = [];
     for (const item of map) {
       if (!item.card) continue;
-      const selected = item.key === mode;
-      item.card.classList.toggle("is-selected", selected);
+      const selected = item.key === normalized;
+      item.card.classList.remove("is-selected");
+      if (selected) {
+        item.card.classList.add("is-selected");
+      }
       item.card.setAttribute("aria-pressed", selected ? "true" : "false");
       activeFlags.push(`${item.key}:${item.card.classList.contains("is-selected") ? 1 : 0}`);
     }
-    recordTrace(`SYNC:${mode}[${activeFlags.join(",")}]`);
+    recordTrace(`SYNC:${normalized}[${activeFlags.join(",")}]`);
   }
 
   function syncPresetButtons(monthlyVol) {
