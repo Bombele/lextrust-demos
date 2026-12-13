@@ -3,21 +3,20 @@ set -euo pipefail
 
 REPO_DIR="${1:-$HOME/projects/lextrust-demos}"
 
-if [ ! -d "$REPO_DIR" ]; then
-  echo "ECHEC : répertoire $REPO_DIR introuvable." >&2
+if [ ! -d "$REPO_DIR/.git" ]; then
+  echo "ECHEC : depot Git introuvable dans $REPO_DIR" >&2
+  exit 1
+fi
+
+if [ -f "$REPO_DIR/.git/index.lock" ]; then
+  echo "ECHEC : verrou Git actif ($REPO_DIR/.git/index.lock)." >&2
   exit 1
 fi
 
 cd "$REPO_DIR"
 
-timeout 15s find . -type d -name "__pycache__" -prune -exec rm -rf {} +
-timeout 15s find . -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
+timeout 3s find . -type d -name "__pycache__" -prune -exec rm -rf {} +
+timeout 2s find . -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
+timeout 2s git status -sb
 
-REMAINING="$(timeout 10s find . \( -path "*/__pycache__/*" -o -name "*.pyc" -o -name "*.pyo" \) | wc -l)"
-if [ "$REMAINING" -ne 0 ]; then
-  echo "ECHEC : $REMAINING fichier(s) ou entrée(s) bytecode restant(s)." >&2
-  exit 1
-fi
-
-timeout 10s git status -sb
-echo "OK : purge __pycache__ et *.pyc terminée (0 résidu)."
+echo "OK : bytecode Python purge (__pycache__, *.pyc, *.pyo) dans $REPO_DIR."

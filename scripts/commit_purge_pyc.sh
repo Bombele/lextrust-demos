@@ -2,36 +2,39 @@
 set -euo pipefail
 
 REPO_DIR="${1:-$HOME/projects/lextrust-demos}"
-COMMIT_MSG="${2:-chore(scripts): purge tracked pyc artifacts and add purge_pyc.sh}"
+COMMIT_MSG="${2:-chore(scripts): add purge_pyc.sh and commit_purge_pyc.sh}"
 
 if [ ! -d "$REPO_DIR/.git" ]; then
-  echo "ECHEC : dépôt Git introuvable dans $REPO_DIR" >&2
+  echo "ECHEC : depot Git introuvable dans $REPO_DIR" >&2
+  exit 1
+fi
+
+if [ -f "$REPO_DIR/.git/index.lock" ]; then
+  echo "ECHEC : verrou Git actif ($REPO_DIR/.git/index.lock)." >&2
   exit 1
 fi
 
 cd "$REPO_DIR"
 
-CURRENT_BRANCH="$(timeout 10s git rev-parse --abbrev-ref HEAD)"
+CURRENT_BRANCH="$(timeout 5s git rev-parse --abbrev-ref HEAD)"
 if [ "$CURRENT_BRANCH" != "main" ]; then
-  echo "ECHEC : branche active '$CURRENT_BRANCH' différente de 'main'." >&2
+  echo "ECHEC : branche active '$CURRENT_BRANCH' differente de 'main'." >&2
   exit 1
 fi
 
-timeout 10s git add -u
-if [ -f "scripts/purge_pyc.sh" ]; then
-  timeout 10s git add scripts/purge_pyc.sh
-fi
-if [ -f "scripts/commit_purge_pyc.sh" ]; then
-  timeout 10s git add scripts/commit_purge_pyc.sh
-fi
+for f in scripts/purge_pyc.sh scripts/commit_purge_pyc.sh; do
+  if [ -f "$f" ]; then
+    timeout 5s git add "$f"
+  fi
+done
 
-if timeout 10s git diff --cached --quiet; then
-  echo "INFO : aucun changement indexé à commiter."
+if timeout 5s git diff --cached --quiet; then
+  echo "INFO : aucun changement indexe a commiter."
 else
-  timeout 15s git commit -m "$COMMIT_MSG"
-  timeout 30s git push origin main
+  timeout 10s git commit -m "$COMMIT_MSG"
+  timeout 20s git push origin main
 fi
 
-timeout 10s git status -sb
-timeout 10s git log -1 --oneline
-echo "OK : purge bytecode et scripts publiés sur origin/main."
+timeout 3s git status -sb
+timeout 2s git log -1 --oneline
+echo "OK : purge_pyc.sh publie et aligne sur origin/main."
