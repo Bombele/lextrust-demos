@@ -711,7 +711,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const scenarioNominalBtn = document.getElementById("scenario-nominal-btn");
   const scenarioIncidentBtn = document.getElementById("scenario-incident-btn");
   const scenarioSanitizedBtn = document.getElementById("scenario-sanitized-btn");
-  const runBtn = document.getElementById("run-demo-btn");
   const injectBtn = document.getElementById("inject-anomaly-btn");
   const resetBtn = document.getElementById("reset-sample-btn");
   const toggleJsonBtn = document.getElementById("toggle-json-btn");
@@ -733,7 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const inputEl = document.getElementById("demo-input");
   const outputEl = document.getElementById("demo-output");
 
-  if (!modeSelect || !runBtn || !resetBtn || !metricsEl || !inputEl || !outputEl) {
+  if (!modeSelect || !resetBtn || !metricsEl || !inputEl || !outputEl) {
     return;
   }
 
@@ -817,7 +816,7 @@ document.addEventListener("DOMContentLoaded", () => {
         lastSimBase = outcome.simBase;
       }
       updateSimulator();
-      updateRunMeta(actionLabel || "EXECUTER", true);
+      updateRunMeta(actionLabel || "AUTO-CONTROLE", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'execution JSON.";
       renderVerdict(
@@ -832,7 +831,7 @@ document.addEventListener("DOMContentLoaded", () => {
           healthPct: 0,
           title: "VERDICT : ECHEC D'ANALYSE — JSON INVALIDE",
           desc: msg,
-          recommendation: "Action decideur : corriger la syntaxe JSON d'entree avant relance."
+          recommendation: "Action decideur : corriger la syntaxe JSON d'entree pour relancer l'analyse."
         }
       );
       metricsEl.textContent = `Erreur : ${msg}`;
@@ -840,7 +839,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderFindings(anomaliesEl, [makeFinding(0, "INPUT_ERROR", msg, "critical")]);
       outputEl.textContent = JSON.stringify({ error: msg }, null, 2);
       updateSimulator();
-      updateRunMeta(actionLabel || "EXECUTER", false);
+      updateRunMeta(actionLabel || "AUTO-CONTROLE", false);
     }
   }
 
@@ -880,14 +879,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  inputEl.addEventListener("change", () => {
+    executeCurrent("MISE A JOUR JSON");
+  });
+
   modeSelect.addEventListener("change", () => {
     setActiveScenario(scenarioNominalBtn);
     loadSample(modeSelect.value);
     executeCurrent("CHANGEMENT MOTEUR");
-  });
-
-  runBtn.addEventListener("click", () => {
-    executeCurrent("EXECUTER");
   });
 
   if (injectBtn) {
