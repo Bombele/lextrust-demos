@@ -267,6 +267,7 @@ function runSkuDemo(records) {
       ? {
           level: "ok",
           healthPct: 100,
+          impactBadge: "Bouclier actif · 0 fuite",
           title: "VERDICT : FLUX CATALOGUE CONFORME — PRET POUR INTEGRATION ERP",
           desc: `${validItems.length}/${records.length} lignes validees sans anomalie · ${formatCurrency(totalValue)} de valeur saine prete a l'injection.`,
           recommendation: "Action decideur : autoriser l'injection automatique vers l'ERP et le referentiel articles."
@@ -274,6 +275,7 @@ function runSkuDemo(records) {
       : {
           level: criticalCount > 0 ? "critical" : "warn",
           healthPct,
+          impactBadge: `${anomalies.length} anomalie(s) interceptee(s)`,
           title:
             criticalCount > 0
               ? `VERDICT : ${criticalCount} ANOMALIE(S) CRITIQUE(S) INTERCEPTEE(S) AVANT ERP`
@@ -431,6 +433,7 @@ function runSlaDemo(payload) {
       ? {
           level: "ok",
           healthPct: 100,
+          impactBadge: `SLA ${slaPct}% · 0 rupture`,
           title: `VERDICT : STOCK & SLA SOUS CONTROLE (${slaPct}% CONFORMITE)`,
           desc: `${reconciled.length}/${movements.length} mouvements reconcilies · Aucune rupture de stock projetee ni depassement SLA.`,
           recommendation: "Action decideur : maintenir la cadence logistique et publier les soldes consolides au WMS."
@@ -438,6 +441,7 @@ function runSlaDemo(payload) {
       : {
           level: criticalCount > 0 ? "critical" : "warn",
           healthPct,
+          impactBadge: `${anomalies.length} alerte(s) stock/SLA`,
           title:
             criticalCount > 0
               ? `VERDICT : RISQUE RUPTURE STOCK / ECART SLA (${anomalies.length} ALERTE(S))`
@@ -547,6 +551,7 @@ function runWebhookDemo(events) {
       ? {
           level: "ok",
           healthPct: 100,
+          impactBadge: "Idempotence 100% · 0 doublon",
           title: "VERDICT : 100% DES EVENEMENTS VALIDES & IDEMPOTENTS",
           desc: `${accepted.length}/${events.length} webhooks acceptes sans doublon ni charge invalide.`,
           recommendation: "Action decideur : transmettre les evenements verifies aux consommateurs metiers en toute securite."
@@ -554,6 +559,7 @@ function runWebhookDemo(events) {
       : {
           level: criticalCount > 0 ? "critical" : "warn",
           healthPct,
+          impactBadge: `${rejections.length} evenement(s) bloque(s)`,
           title: `VERDICT : ${rejections.length} EVENEMENT(S) BLOQUE(S) PAR LE GARDE-FOU (${rate}% ACCEPTES)`,
           desc: `${accepted.length} evenement(s) transmis · ${rejections.length} rejet(s) / doublon(s) neutralise(s) avant traitement.`,
           recommendation: "Action decideur : conserver le filtrage idempotent actif et auditer les emetteurs de payloads invalides."
@@ -629,7 +635,7 @@ function buildSanitizedSample(mode) {
   return SAMPLES.webhook;
 }
 
-function renderVerdict(bannerEl, titleEl, descEl, recEl, scoreEl, barEl, verdict) {
+function renderVerdict(bannerEl, titleEl, descEl, recEl, impactEl, scoreEl, barEl, verdict) {
   if (!bannerEl || !titleEl || !descEl || !verdict) return;
   const pct = clampHealth(verdict.healthPct ?? 100);
   bannerEl.classList.remove("is-warn", "is-critical");
@@ -642,6 +648,9 @@ function renderVerdict(bannerEl, titleEl, descEl, recEl, scoreEl, barEl, verdict
   descEl.textContent = verdict.desc;
   if (recEl) {
     recEl.textContent = verdict.recommendation || "Action decideur : controle actif.";
+  }
+  if (impactEl) {
+    impactEl.textContent = verdict.impactBadge || "Bouclier actif";
   }
   if (scoreEl) {
     scoreEl.textContent = `Sante : ${pct}%`;
@@ -708,6 +717,9 @@ function renderFindings(container, findings) {
 
 document.addEventListener("DOMContentLoaded", () => {
   const modeSelect = document.getElementById("demo-mode");
+  const engineCardSku = document.getElementById("engine-card-sku");
+  const engineCardSla = document.getElementById("engine-card-sla");
+  const engineCardWebhook = document.getElementById("engine-card-webhook");
   const scenarioNominalBtn = document.getElementById("scenario-nominal-btn");
   const scenarioIncidentBtn = document.getElementById("scenario-incident-btn");
   const scenarioSanitizedBtn = document.getElementById("scenario-sanitized-btn");
@@ -719,6 +731,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const verdictTitleEl = document.getElementById("demo-verdict-title");
   const verdictDescEl = document.getElementById("demo-verdict-desc");
   const verdictRecEl = document.getElementById("demo-recommendation");
+  const impactBadgeEl = document.getElementById("demo-impact-badge");
   const healthScoreEl = document.getElementById("demo-health-score");
   const healthBarEl = document.getElementById("demo-health-bar");
   const metricsEl = document.getElementById("demo-metrics");
@@ -729,6 +742,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const simVolValEl = document.getElementById("sim-volume-val");
   const simProtectedEl = document.getElementById("sim-protected-val");
   const simHoursEl = document.getElementById("sim-hours-saved");
+  const presetBtns = Array.from(document.querySelectorAll(".sim-preset-btn"));
   const inputEl = document.getElementById("demo-input");
   const outputEl = document.getElementById("demo-output");
 
@@ -743,6 +757,18 @@ document.addEventListener("DOMContentLoaded", () => {
     unitExposure: 45,
     minutesPerItem: 1.4
   };
+
+  function syncEngineCards(mode) {
+    const map = {
+      sku: engineCardSku,
+      sla: engineCardSla,
+      webhook: engineCardWebhook
+    };
+    for (const [key, card] of Object.entries(map)) {
+      if (!card) continue;
+      card.classList.toggle("is-selected", key === mode);
+    }
+  }
 
   function updateSimulator() {
     if (!simRangeEl) return;
@@ -789,6 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function executeCurrent(actionLabel) {
     const mode = modeSelect.value;
+    syncEngineCards(mode);
     try {
       const parsed = JSON.parse(inputEl.value);
       let outcome;
@@ -804,6 +831,7 @@ document.addEventListener("DOMContentLoaded", () => {
         verdictTitleEl,
         verdictDescEl,
         verdictRecEl,
+        impactBadgeEl,
         healthScoreEl,
         healthBarEl,
         outcome.verdict
@@ -824,11 +852,13 @@ document.addEventListener("DOMContentLoaded", () => {
         verdictTitleEl,
         verdictDescEl,
         verdictRecEl,
+        impactBadgeEl,
         healthScoreEl,
         healthBarEl,
         {
           level: "critical",
           healthPct: 0,
+          impactBadge: "Erreur JSON",
           title: "VERDICT : ECHEC D'ANALYSE — JSON INVALIDE",
           desc: msg,
           recommendation: "Action decideur : corriger la syntaxe JSON d'entree pour relancer l'analyse."
@@ -845,6 +875,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (simRangeEl) {
     simRangeEl.addEventListener("input", () => {
+      updateSimulator();
+    });
+  }
+
+  for (const btn of presetBtns) {
+    btn.addEventListener("click", () => {
+      if (!simRangeEl) return;
+      const vol = Number(btn.getAttribute("data-vol") || "10000");
+      simRangeEl.value = String(Math.max(1000, Math.min(100000, vol)));
       updateSimulator();
     });
   }

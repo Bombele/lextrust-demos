@@ -6,16 +6,17 @@
   <title>LEXTRUST · Suite d'Audit &amp; Fiabilisation Opérationnelle</title>
   <style>
     :root {
-      --bg: #040811;
-      --surface: #0b1426;
-      --surface-2: #111f3a;
-      --surface-3: #182c52;
-      --border: #233c69;
-      --border-strong: #436ec2;
+      --bg: #030710;
+      --surface: #0b1529;
+      --surface-2: #11213f;
+      --surface-3: #19315c;
+      --border: #254173;
+      --border-strong: #4f7fe0;
       --text: #f8faff;
-      --muted: #b7c9ec;
+      --muted: #bdd0f2;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
+      --cyan: #22d3ee;
       --ok: #10b981;
       --warn: #f59e0b;
       --err: #ef4444;
@@ -29,9 +30,9 @@
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background:
-        radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.24), transparent 44%),
-        radial-gradient(circle at 90% 4%, rgba(16, 185, 129, 0.16), transparent 40%),
-        radial-gradient(circle at 50% 100%, rgba(37, 99, 235, 0.12), transparent 50%),
+        radial-gradient(circle at 10% -5%, rgba(59, 130, 246, 0.30), transparent 46%),
+        radial-gradient(circle at 92% 4%, rgba(34, 211, 238, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.14), transparent 52%),
         var(--bg);
       color: var(--text);
       font-size: 14.5px;
@@ -49,7 +50,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(11, 20, 38, 0.92);
+      background: rgba(11, 21, 41, 0.92);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 11px 16px;
@@ -83,22 +84,23 @@
       text-decoration: underline;
     }
     .hero {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.34) 0%, rgba(16, 185, 129, 0.11) 50%, rgba(11, 20, 38, 0.97) 100%);
+      position: relative;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.38) 0%, rgba(34, 211, 238, 0.12) 48%, rgba(11, 21, 41, 0.98) 100%);
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 18px 20px;
       margin-bottom: 12px;
-      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
     .kicker {
       display: inline-block;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
+      font-weight: 800;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #dbeafe;
-      background: rgba(59, 130, 246, 0.25);
-      border: 1px solid rgba(147, 197, 253, 0.5);
+      color: #a5f3fc;
+      background: rgba(8, 145, 178, 0.22);
+      border: 1px solid rgba(34, 211, 238, 0.45);
       border-radius: 999px;
       padding: 4px 12px;
       margin-bottom: 8px;
@@ -122,10 +124,17 @@
       margin-bottom: 12px;
     }
     .engine-card {
-      background: linear-gradient(160deg, rgba(17, 31, 58, 0.92), rgba(11, 20, 38, 0.98));
+      background: linear-gradient(160deg, rgba(17, 33, 63, 0.90), rgba(11, 21, 41, 0.98));
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 11px 14px;
+      padding: 11px 13px;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .engine-card.is-selected {
+      border-color: var(--cyan);
+      background: linear-gradient(160deg, rgba(25, 49, 92, 0.96), rgba(11, 21, 41, 0.98));
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
+      transform: translateY(-1px);
     }
     .engine-card h2 {
       font-size: 13.5px;
@@ -140,16 +149,16 @@
     .engine-path {
       font-family: var(--mono);
       font-size: 11px;
-      color: #93c5fd;
+      color: #67e8f9;
       word-break: break-all;
     }
     .panel {
-      background: rgba(11, 20, 38, 0.96);
+      background: rgba(11, 21, 41, 0.96);
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 12px;
-      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     }
     .scenarios-bar {
       display: flex;
@@ -184,40 +193,40 @@
       min-width: 210px;
     }
     .btn-scenario-ok {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.48);
       color: #a7f3d0;
       font-weight: 700;
     }
     .btn-scenario-ok.is-active {
-      background: rgba(16, 185, 129, 0.32);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(5, 150, 105, 0.35));
       border-color: #34d399;
       color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.28);
     }
     .btn-scenario-err {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.48);
       color: #fecaca;
       font-weight: 700;
     }
     .btn-scenario-err.is-active {
-      background: rgba(239, 68, 68, 0.32);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.38), rgba(185, 28, 28, 0.35));
       border-color: #f87171;
       color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.28);
     }
     .btn-scenario-fix {
       background: rgba(59, 130, 246, 0.16);
-      border-color: rgba(96, 165, 250, 0.45);
+      border-color: rgba(96, 165, 250, 0.48);
       color: #dbeafe;
       font-weight: 700;
     }
     .btn-scenario-fix.is-active {
-      background: rgba(59, 130, 246, 0.35);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.40), rgba(29, 78, 216, 0.35));
       border-color: #60a5fa;
       color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28);
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.28);
     }
     .toolbar {
       display: flex;
@@ -233,7 +242,7 @@
     }
     .btn-warn {
       background: rgba(245, 158, 11, 0.20);
-      border-color: rgba(245, 158, 11, 0.6);
+      border-color: rgba(245, 158, 11, 0.62);
       color: #fde68a;
       font-weight: 700;
     }
@@ -252,17 +261,17 @@
       border-radius: 14px;
       padding: 15px 16px;
       margin-bottom: 12px;
-      border: 1px solid rgba(16, 185, 129, 0.6);
-      background: linear-gradient(125deg, rgba(16, 185, 129, 0.22), rgba(17, 31, 58, 0.95));
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(16, 185, 129, 0.65);
+      background: linear-gradient(125deg, rgba(16, 185, 129, 0.24), rgba(17, 33, 63, 0.96));
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
     }
     .verdict-banner.is-warn {
-      border-color: rgba(245, 158, 11, 0.7);
-      background: linear-gradient(125deg, rgba(245, 158, 11, 0.24), rgba(17, 31, 58, 0.95));
+      border-color: rgba(245, 158, 11, 0.72);
+      background: linear-gradient(125deg, rgba(245, 158, 11, 0.26), rgba(17, 33, 63, 0.96));
     }
     .verdict-banner.is-critical {
-      border-color: rgba(239, 68, 68, 0.78);
-      background: linear-gradient(125deg, rgba(239, 68, 68, 0.26), rgba(17, 31, 58, 0.95));
+      border-color: rgba(239, 68, 68, 0.80);
+      background: linear-gradient(125deg, rgba(239, 68, 68, 0.28), rgba(17, 33, 63, 0.96));
     }
     .verdict-top {
       display: flex;
@@ -277,25 +286,41 @@
       font-weight: 800;
       color: #ffffff;
     }
+    .verdict-badges {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .impact-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #a5f3fc;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+    }
     .health-pill {
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.25);
+      background: rgba(16, 185, 129, 0.26);
       color: #a7f3d0;
-      border: 1px solid rgba(16, 185, 129, 0.55);
+      border: 1px solid rgba(16, 185, 129, 0.58);
     }
     .verdict-banner.is-warn .health-pill {
       background: rgba(245, 158, 11, 0.26);
       color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.6);
+      border-color: rgba(245, 158, 11, 0.62);
     }
     .verdict-banner.is-critical .health-pill {
       background: rgba(239, 68, 68, 0.28);
       color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.65);
+      border-color: rgba(239, 68, 68, 0.68);
     }
     .verdict-desc {
       font-size: 13.5px;
@@ -311,20 +336,20 @@
       width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: rgba(4, 8, 17, 0.85);
+      background: rgba(3, 7, 16, 0.88);
       overflow: hidden;
     }
     .health-fill {
       height: 100%;
       width: 100%;
-      background: var(--ok);
+      background: linear-gradient(90deg, #10b981, #34d399);
       transition: width 0.25s ease, background-color 0.25s ease;
     }
     .verdict-banner.is-warn .health-fill {
-      background: var(--warn);
+      background: linear-gradient(90deg, #d97706, #fbbf24);
     }
     .verdict-banner.is-critical .health-fill {
-      background: var(--err);
+      background: linear-gradient(90deg, #dc2626, #f87171);
     }
     .run-bar {
       display: flex;
@@ -356,10 +381,11 @@
       margin-bottom: 12px;
     }
     .kpi-card {
-      background: linear-gradient(180deg, var(--surface-2) 0%, rgba(11, 20, 38, 0.96) 100%);
+      background: linear-gradient(180deg, var(--surface-2) 0%, rgba(11, 21, 41, 0.97) 100%);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .kpi-label {
       font-size: 12px;
@@ -374,11 +400,12 @@
       word-break: break-word;
     }
     .sim-box {
-      background: linear-gradient(135deg, rgba(24, 44, 82, 0.72), rgba(11, 20, 38, 0.98));
+      background: linear-gradient(135deg, rgba(25, 49, 92, 0.78), rgba(11, 21, 41, 0.98));
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.30);
     }
     .sim-head {
       display: flex;
@@ -386,7 +413,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .sim-title {
       font-size: 13.5px;
@@ -398,8 +425,8 @@
       font-size: 12px;
       font-weight: 700;
       color: #dbeafe;
-      background: rgba(59, 130, 246, 0.24);
-      border: 1px solid rgba(147, 197, 253, 0.45);
+      background: rgba(59, 130, 246, 0.26);
+      border: 1px solid rgba(147, 197, 253, 0.48);
       border-radius: 999px;
       padding: 2px 10px;
     }
@@ -407,6 +434,26 @@
       font-size: 11.5px;
       color: var(--muted);
       margin-bottom: 8px;
+    }
+    .sim-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .sim-preset-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(17, 33, 63, 0.9);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .sim-preset-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
     }
     .sim-controls {
       display: flex;
@@ -425,7 +472,7 @@
     }
     input[type="range"] {
       flex: 1;
-      accent-color: var(--primary);
+      accent-color: var(--cyan);
       cursor: pointer;
     }
     .sim-metrics-grid {
@@ -434,10 +481,10 @@
       gap: 8px;
     }
     .sim-stat {
-      background: rgba(4, 8, 17, 0.76);
+      background: rgba(3, 7, 16, 0.80);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
     }
     .sim-stat-lbl {
       font-size: 11.5px;
@@ -446,7 +493,7 @@
     }
     .sim-stat-val {
       font-family: var(--mono);
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 800;
       color: #6ee7b7;
     }
@@ -475,7 +522,7 @@
       font-size: 12.5px;
       padding: 9px 12px;
       border-radius: 9px;
-      background: rgba(4, 8, 17, 0.86);
+      background: rgba(3, 7, 16, 0.88);
       border-left: 3px solid var(--warn);
       color: var(--text);
       word-break: break-word;
@@ -533,7 +580,7 @@
       resize: vertical;
     }
     .cta-box {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(16, 185, 129, 0.14));
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(16, 185, 129, 0.16));
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 14px 16px;
@@ -543,6 +590,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.30);
     }
     .cta-title {
       font-size: 14px;
@@ -558,9 +606,9 @@
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 700;
-      color: #dbeafe;
-      background: rgba(59, 130, 246, 0.28);
-      border: 1px solid rgba(147, 197, 253, 0.5);
+      color: #a5f3fc;
+      background: rgba(8, 145, 178, 0.24);
+      border: 1px solid rgba(34, 211, 238, 0.48);
       border-radius: 999px;
       padding: 6px 12px;
     }
@@ -640,17 +688,17 @@
     </section>
 
     <section class="engines-grid" aria-label="Modules moteurs">
-      <article class="engine-card">
+      <article id="engine-card-sku" class="engine-card is-selected">
         <h2>01 · SKU</h2>
         <p>Doublons &amp; hors norme.</p>
         <div class="engine-path">sku_normalizer.py</div>
       </article>
-      <article class="engine-card">
+      <article id="engine-card-sla" class="engine-card">
         <h2>02 · Stock &amp; SLA</h2>
         <p>Ruptures &amp; délais.</p>
         <div class="engine-path">stock_sla_reconciler.py</div>
       </article>
-      <article class="engine-card">
+      <article id="engine-card-webhook" class="engine-card">
         <h2>03 · Webhooks</h2>
         <p>Idempotence &amp; payload.</p>
         <div class="engine-path">payload_gatekeeper.py</div>
@@ -679,7 +727,10 @@
       <div id="demo-verdict" class="verdict-banner" role="status" aria-live="polite">
         <div class="verdict-top">
           <div id="demo-verdict-title" class="verdict-title">Diagnostic exécutif en cours...</div>
-          <span id="demo-health-score" class="health-pill">Santé : 100%</span>
+          <div class="verdict-badges">
+            <span id="demo-impact-badge" class="impact-pill">Bouclier actif</span>
+            <span id="demo-health-score" class="health-pill">Santé : 100%</span>
+          </div>
         </div>
         <div id="demo-verdict-desc" class="verdict-desc">Analyse des règles de contrôle et d'impact opérationnel.</div>
         <div id="demo-recommendation" class="verdict-rec">Action recommandée : validation continue avant écriture aval.</div>
@@ -701,6 +752,12 @@
           <span id="sim-volume-val" class="sim-badge">10 000 flux / mois</span>
         </div>
         <div class="sim-note">Projection indicative selon le volume saisi et le taux d'anomalies du jeu courant (plancher 6% en test nominal).</div>
+        <div class="sim-presets" aria-label="Préréglages de volume mensuel">
+          <button type="button" id="sim-preset-1k" class="sim-preset-btn" data-vol="1000">1k / mois</button>
+          <button type="button" id="sim-preset-10k" class="sim-preset-btn" data-vol="10000">10k / mois</button>
+          <button type="button" id="sim-preset-50k" class="sim-preset-btn" data-vol="50000">50k / mois</button>
+          <button type="button" id="sim-preset-100k" class="sim-preset-btn" data-vol="100000">100k / mois</button>
+        </div>
         <div class="sim-controls">
           <div class="sim-slider-row">
             <label for="sim-volume-range">Volume :</label>
