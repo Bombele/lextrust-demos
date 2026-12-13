@@ -3,6 +3,37 @@
 const MAX_ITEMS = 500;
 const MAX_DISPLAY_ROWS = 25;
 
+let lastTraceMsg = "TRACE:INIT";
+
+function recordTrace(msg) {
+  lastTraceMsg = String(msg).slice(0, 140);
+  try {
+    console.log("[LEXTRUST_TRACE]", lastTraceMsg);
+  } catch (_e) {
+    // Ignorer si la console est indisponible
+  }
+}
+
+window.addEventListener("error", (event) => {
+  const detail = event && event.message ? `${event.message} @${event.lineno || 0}` : "WINDOW_ERROR";
+  recordTrace(`ERR:${detail}`);
+  const metaEl = document.getElementById("demo-run-meta");
+  if (metaEl) {
+    metaEl.textContent = `TRACE ERR : ${lastTraceMsg}`;
+    metaEl.style.color = "#fca5a5";
+  }
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  const reason = event && event.reason ? String(event.reason) : "UNHANDLED_REJECTION";
+  recordTrace(`PROMISE_ERR:${reason}`);
+  const metaEl = document.getElementById("demo-run-meta");
+  if (metaEl) {
+    metaEl.textContent = `TRACE PROMISE : ${lastTraceMsg}`;
+    metaEl.style.color = "#fca5a5";
+  }
+});
+
 const SAMPLES = {
   sku: [
     {
@@ -746,7 +777,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const inputEl = document.getElementById("demo-input");
   const outputEl = document.getElementById("demo-output");
 
+  recordTrace(
+    `DOM_READY:sku=${Boolean(engineCardSku)},sla=${Boolean(engineCardSla)},wh=${Boolean(engineCardWebhook)},mode=${Boolean(modeSelect)}`
+  );
+
   if (!modeSelect || !resetBtn || !metricsEl || !inputEl || !outputEl) {
+    recordTrace("MISSING_CORE_DOM");
     return;
   }
 
@@ -764,12 +800,15 @@ document.addEventListener("DOMContentLoaded", () => {
       { key: "sla", card: engineCardSla },
       { key: "webhook", card: engineCardWebhook }
     ];
+    const activeFlags = [];
     for (const item of map) {
       if (!item.card) continue;
       const selected = item.key === mode;
       item.card.classList.toggle("is-selected", selected);
       item.card.setAttribute("aria-pressed", selected ? "true" : "false");
+      activeFlags.push(`${item.key}:${item.card.classList.contains("is-selected") ? 1 : 0}`);
     }
+    recordTrace(`SYNC:${mode}[${activeFlags.join(",")}]`);
   }
 
   function syncPresetButtons(monthlyVol) {
@@ -783,6 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function selectEngine(mode, actionLabel) {
     const normalized = mode === "sla" || mode === "webhook" ? mode : "sku";
+    recordTrace(`SELECT_ENGINE:target=${normalized},action=${actionLabel || "N/A"}`);
     modeSelect.value = normalized;
     syncEngineCards(normalized);
     setActiveScenario(scenarioNominalBtn);
@@ -824,7 +864,7 @@ document.addEventListener("DOMContentLoaded", () => {
     runCount += 1;
     const ts = formatClockNow();
     if (runMetaEl) {
-      runMetaEl.textContent = `Executions : ${runCount} · Action : ${actionLabel} · Dernier passage : ${ts}`;
+      runMetaEl.textContent = `Exec : ${runCount} · ${actionLabel} · ${ts} · ${lastTraceMsg}`;
       runMetaEl.style.color = ok ? "#93c5fd" : "#fca5a5";
     }
   }
@@ -868,6 +908,7 @@ document.addEventListener("DOMContentLoaded", () => {
       updateRunMeta(actionLabel || "AUTO-CONTROLE", true);
     } catch (err) {
       const msg = err && err.message ? err.message : "Erreur d'execution JSON.";
+      recordTrace(`EXEC_ERR:${msg}`);
       renderVerdict(
         verdictBannerEl,
         verdictTitleEl,
@@ -895,13 +936,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (engineCardSku) {
-    engineCardSku.addEventListener("click", () => selectEngine("sku", "SELECTION MOTEUR SKU"));
+    engineCardSku.addEventListener("click", () => {
+      recordTrace("CLICK:sku");
+      selectEngine("sku", "SELECTION MOTEUR SKU");
+    });
   }
   if (engineCardSla) {
-    engineCardSla.addEventListener("click", () => selectEngine("sla", "SELECTION MOTEUR STOCK/SLA"));
+    engineCardSla.addEventListener("click", () => {
+      recordTrace("CLICK:sla");
+      selectEngine("sla", "SELECTION MOTEUR STOCK/SLA");
+    });
   }
   if (engineCardWebhook) {
-    engineCardWebhook.addEventListener("click", () => selectEngine("webhook", "SELECTION MOTEUR WEBHOOK"));
+    engineCardWebhook.addEventListener("click", () => {
+      recordTrace("CLICK:webhook");
+      selectEngine("webhook", "SELECTION MOTEUR WEBHOOK");
+    });
   }
 
   if (simRangeEl) {
@@ -954,6 +1004,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   modeSelect.addEventListener("change", () => {
+    recordTrace(`CHANGE_SELECT:${modeSelect.value}`);
     selectEngine(modeSelect.value, "CHANGEMENT MOTEUR");
   });
 
