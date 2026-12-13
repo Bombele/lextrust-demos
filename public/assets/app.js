@@ -759,20 +759,41 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   function syncEngineCards(mode) {
-    const map = {
-      sku: engineCardSku,
-      sla: engineCardSla,
-      webhook: engineCardWebhook
-    };
-    for (const [key, card] of Object.entries(map)) {
-      if (!card) continue;
-      card.classList.toggle("is-selected", key === mode);
+    const map = [
+      { key: "sku", card: engineCardSku },
+      { key: "sla", card: engineCardSla },
+      { key: "webhook", card: engineCardWebhook }
+    ];
+    for (const item of map) {
+      if (!item.card) continue;
+      const selected = item.key === mode;
+      item.card.classList.toggle("is-selected", selected);
+      item.card.setAttribute("aria-pressed", selected ? "true" : "false");
     }
+  }
+
+  function syncPresetButtons(monthlyVol) {
+    for (const btn of presetBtns) {
+      const targetVol = Number(btn.getAttribute("data-vol") || "0");
+      const active = targetVol === monthlyVol;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  function selectEngine(mode, actionLabel) {
+    const normalized = mode === "sla" || mode === "webhook" ? mode : "sku";
+    modeSelect.value = normalized;
+    syncEngineCards(normalized);
+    setActiveScenario(scenarioNominalBtn);
+    loadSample(normalized);
+    executeCurrent(actionLabel || "CHANGEMENT MOTEUR");
   }
 
   function updateSimulator() {
     if (!simRangeEl) return;
     const monthlyVol = Math.max(1000, Math.min(100000, Number(simRangeEl.value) || 10000));
+    syncPresetButtons(monthlyVol);
     const effectiveRatio = Math.max(0.06, lastSimBase.anomalyRatio);
     const projectedIncidents = monthlyVol * effectiveRatio;
     const protectedAmount = projectedIncidents * lastSimBase.unitExposure;
@@ -873,6 +894,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  if (engineCardSku) {
+    engineCardSku.addEventListener("click", () => selectEngine("sku", "SELECTION MOTEUR SKU"));
+  }
+  if (engineCardSla) {
+    engineCardSla.addEventListener("click", () => selectEngine("sla", "SELECTION MOTEUR STOCK/SLA"));
+  }
+  if (engineCardWebhook) {
+    engineCardWebhook.addEventListener("click", () => selectEngine("webhook", "SELECTION MOTEUR WEBHOOK"));
+  }
+
   if (simRangeEl) {
     simRangeEl.addEventListener("input", () => {
       updateSimulator();
@@ -923,9 +954,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   modeSelect.addEventListener("change", () => {
-    setActiveScenario(scenarioNominalBtn);
-    loadSample(modeSelect.value);
-    executeCurrent("CHANGEMENT MOTEUR");
+    selectEngine(modeSelect.value, "CHANGEMENT MOTEUR");
   });
 
   if (injectBtn) {
@@ -942,6 +971,7 @@ document.addEventListener("DOMContentLoaded", () => {
     executeCurrent("REINITIALISATION");
   });
 
+  syncEngineCards(modeSelect.value);
   setActiveScenario(scenarioNominalBtn);
   loadSample(modeSelect.value);
   executeCurrent("INITIALISATION");

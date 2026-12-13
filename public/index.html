@@ -6,14 +6,14 @@
   <title>LEXTRUST · Suite d'Audit &amp; Fiabilisation Opérationnelle</title>
   <style>
     :root {
-      --bg: #030710;
-      --surface: #0b1529;
-      --surface-2: #11213f;
-      --surface-3: #19315c;
-      --border: #254173;
-      --border-strong: #4f7fe0;
+      --bg: #030711;
+      --surface: #0a1428;
+      --surface-2: #10203e;
+      --surface-3: #18305c;
+      --border: #233f73;
+      --border-strong: #5687eb;
       --text: #f8faff;
-      --muted: #bdd0f2;
+      --muted: #c0d2f5;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
       --cyan: #22d3ee;
@@ -30,9 +30,9 @@
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background:
-        radial-gradient(circle at 10% -5%, rgba(59, 130, 246, 0.30), transparent 46%),
-        radial-gradient(circle at 92% 4%, rgba(34, 211, 238, 0.16), transparent 42%),
-        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.14), transparent 52%),
+        radial-gradient(circle at 12% -6%, rgba(59, 130, 246, 0.34), transparent 46%),
+        radial-gradient(circle at 90% 4%, rgba(34, 211, 238, 0.18), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.15), transparent 52%),
         var(--bg);
       color: var(--text);
       font-size: 14.5px;
@@ -50,7 +50,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(11, 21, 41, 0.92);
+      background: rgba(10, 20, 40, 0.92);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 11px 16px;
@@ -85,12 +85,12 @@
     }
     .hero {
       position: relative;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.38) 0%, rgba(34, 211, 238, 0.12) 48%, rgba(11, 21, 41, 0.98) 100%);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.42) 0%, rgba(34, 211, 238, 0.14) 50%, rgba(10, 20, 40, 0.98) 100%);
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 18px 20px;
       margin-bottom: 12px;
-      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
     .kicker {
       display: inline-block;
@@ -99,8 +99,8 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: #a5f3fc;
-      background: rgba(8, 145, 178, 0.22);
-      border: 1px solid rgba(34, 211, 238, 0.45);
+      background: rgba(8, 145, 178, 0.24);
+      border: 1px solid rgba(34, 211, 238, 0.5);
       border-radius: 999px;
       padding: 4px 12px;
       margin-bottom: 8px;
@@ -124,20 +124,28 @@
       margin-bottom: 12px;
     }
     .engine-card {
-      background: linear-gradient(160deg, rgba(17, 33, 63, 0.90), rgba(11, 21, 41, 0.98));
+      width: 100%;
+      text-align: left;
+      background: linear-gradient(160deg, rgba(16, 32, 62, 0.88), rgba(10, 20, 40, 0.98));
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 11px 13px;
+      color: var(--text);
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .engine-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
     }
     .engine-card.is-selected {
       border-color: var(--cyan);
-      background: linear-gradient(160deg, rgba(25, 49, 92, 0.96), rgba(11, 21, 41, 0.98));
-      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
+      background: linear-gradient(155deg, rgba(34, 211, 238, 0.18), rgba(24, 48, 92, 0.95) 45%, rgba(10, 20, 40, 0.99));
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45), 0 12px 26px rgba(0, 0, 0, 0.38);
       transform: translateY(-1px);
     }
     .engine-card h2 {
       font-size: 13.5px;
+      font-weight: 800;
       color: #ffffff;
       margin-bottom: 3px;
     }
@@ -153,12 +161,12 @@
       word-break: break-all;
     }
     .panel {
-      background: rgba(11, 21, 41, 0.96);
+      background: rgba(10, 20, 40, 0.97);
       border: 1px solid var(--border-strong);
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 12px;
-      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.11);
     }
     .scenarios-bar {
       display: flex;
@@ -199,10 +207,10 @@
       font-weight: 700;
     }
     .btn-scenario-ok.is-active {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(5, 150, 105, 0.35));
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.42), rgba(5, 150, 105, 0.36));
       border-color: #34d399;
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.32);
     }
     .btn-scenario-err {
       background: rgba(239, 68, 68, 0.15);
@@ -211,10 +219,10 @@
       font-weight: 700;
     }
     .btn-scenario-err.is-active {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.38), rgba(185, 28, 28, 0.35));
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.42), rgba(185, 28, 28, 0.36));
       border-color: #f87171;
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(239, 68, 68, 0.28);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.32);
     }
     .btn-scenario-fix {
       background: rgba(59, 130, 246, 0.16);
@@ -223,10 +231,10 @@
       font-weight: 700;
     }
     .btn-scenario-fix.is-active {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.40), rgba(29, 78, 216, 0.35));
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.44), rgba(29, 78, 216, 0.36));
       border-color: #60a5fa;
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(59, 130, 246, 0.28);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.32);
     }
     .toolbar {
       display: flex;
@@ -247,7 +255,7 @@
       font-weight: 700;
     }
     .btn-warn:hover {
-      background: rgba(245, 158, 11, 0.30);
+      background: rgba(245, 158, 11, 0.32);
     }
     .btn-secondary {
       background: var(--surface-2);
@@ -261,17 +269,17 @@
       border-radius: 14px;
       padding: 15px 16px;
       margin-bottom: 12px;
-      border: 1px solid rgba(16, 185, 129, 0.65);
-      background: linear-gradient(125deg, rgba(16, 185, 129, 0.24), rgba(17, 33, 63, 0.96));
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(16, 185, 129, 0.68);
+      background: linear-gradient(125deg, rgba(16, 185, 129, 0.25), rgba(16, 32, 62, 0.96));
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34);
     }
     .verdict-banner.is-warn {
-      border-color: rgba(245, 158, 11, 0.72);
-      background: linear-gradient(125deg, rgba(245, 158, 11, 0.26), rgba(17, 33, 63, 0.96));
+      border-color: rgba(245, 158, 11, 0.75);
+      background: linear-gradient(125deg, rgba(245, 158, 11, 0.27), rgba(16, 32, 62, 0.96));
     }
     .verdict-banner.is-critical {
-      border-color: rgba(239, 68, 68, 0.80);
-      background: linear-gradient(125deg, rgba(239, 68, 68, 0.28), rgba(17, 33, 63, 0.96));
+      border-color: rgba(239, 68, 68, 0.82);
+      background: linear-gradient(125deg, rgba(239, 68, 68, 0.30), rgba(16, 32, 62, 0.96));
     }
     .verdict-top {
       display: flex;
@@ -298,9 +306,9 @@
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(34, 211, 238, 0.16);
+      background: rgba(34, 211, 238, 0.18);
       color: #a5f3fc;
-      border: 1px solid rgba(34, 211, 238, 0.45);
+      border: 1px solid rgba(34, 211, 238, 0.48);
     }
     .health-pill {
       font-family: var(--mono);
@@ -336,7 +344,7 @@
       width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: rgba(3, 7, 16, 0.88);
+      background: rgba(3, 7, 17, 0.88);
       overflow: hidden;
     }
     .health-fill {
@@ -381,11 +389,11 @@
       margin-bottom: 12px;
     }
     .kpi-card {
-      background: linear-gradient(180deg, var(--surface-2) 0%, rgba(11, 21, 41, 0.97) 100%);
+      background: linear-gradient(180deg, var(--surface-2) 0%, rgba(10, 20, 40, 0.97) 100%);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
     }
     .kpi-label {
       font-size: 12px;
@@ -400,12 +408,12 @@
       word-break: break-word;
     }
     .sim-box {
-      background: linear-gradient(135deg, rgba(25, 49, 92, 0.78), rgba(11, 21, 41, 0.98));
+      background: linear-gradient(135deg, rgba(24, 48, 92, 0.84), rgba(10, 20, 40, 0.98));
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.30);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.34);
     }
     .sim-head {
       display: flex;
@@ -424,9 +432,9 @@
       font-family: var(--mono);
       font-size: 12px;
       font-weight: 700;
-      color: #dbeafe;
-      background: rgba(59, 130, 246, 0.26);
-      border: 1px solid rgba(147, 197, 253, 0.48);
+      color: #a5f3fc;
+      background: rgba(8, 145, 178, 0.24);
+      border: 1px solid rgba(34, 211, 238, 0.5);
       border-radius: 999px;
       padding: 2px 10px;
     }
@@ -446,7 +454,7 @@
       font-size: 11.5px;
       padding: 5px 10px;
       border-radius: 8px;
-      background: rgba(17, 33, 63, 0.9);
+      background: rgba(16, 32, 62, 0.92);
       border: 1px solid var(--border);
       color: #cbd5e1;
       font-weight: 700;
@@ -454,6 +462,12 @@
     .sim-preset-btn:hover {
       border-color: var(--cyan);
       color: #ffffff;
+    }
+    .sim-preset-btn.is-active {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
     }
     .sim-controls {
       display: flex;
@@ -481,7 +495,7 @@
       gap: 8px;
     }
     .sim-stat {
-      background: rgba(3, 7, 16, 0.80);
+      background: rgba(3, 7, 17, 0.84);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
@@ -493,7 +507,7 @@
     }
     .sim-stat-val {
       font-family: var(--mono);
-      font-size: 15.5px;
+      font-size: 16px;
       font-weight: 800;
       color: #6ee7b7;
     }
@@ -522,7 +536,7 @@
       font-size: 12.5px;
       padding: 9px 12px;
       border-radius: 9px;
-      background: rgba(3, 7, 16, 0.88);
+      background: rgba(3, 7, 17, 0.88);
       border-left: 3px solid var(--warn);
       color: var(--text);
       word-break: break-word;
@@ -580,7 +594,7 @@
       resize: vertical;
     }
     .cta-box {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(16, 185, 129, 0.16));
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.34), rgba(16, 185, 129, 0.18));
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 14px 16px;
@@ -590,7 +604,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.30);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
     }
     .cta-title {
       font-size: 14px;
@@ -688,21 +702,21 @@
     </section>
 
     <section class="engines-grid" aria-label="Modules moteurs">
-      <article id="engine-card-sku" class="engine-card is-selected">
+      <button type="button" id="engine-card-sku" class="engine-card is-selected">
         <h2>01 · SKU</h2>
         <p>Doublons &amp; hors norme.</p>
         <div class="engine-path">sku_normalizer.py</div>
-      </article>
-      <article id="engine-card-sla" class="engine-card">
+      </button>
+      <button type="button" id="engine-card-sla" class="engine-card">
         <h2>02 · Stock &amp; SLA</h2>
         <p>Ruptures &amp; délais.</p>
         <div class="engine-path">stock_sla_reconciler.py</div>
-      </article>
-      <article id="engine-card-webhook" class="engine-card">
+      </button>
+      <button type="button" id="engine-card-webhook" class="engine-card">
         <h2>03 · Webhooks</h2>
         <p>Idempotence &amp; payload.</p>
         <div class="engine-path">payload_gatekeeper.py</div>
-      </article>
+      </button>
     </section>
 
     <section class="panel" aria-label="Console de démonstration">
@@ -754,7 +768,7 @@
         <div class="sim-note">Projection indicative selon le volume saisi et le taux d'anomalies du jeu courant (plancher 6% en test nominal).</div>
         <div class="sim-presets" aria-label="Préréglages de volume mensuel">
           <button type="button" id="sim-preset-1k" class="sim-preset-btn" data-vol="1000">1k / mois</button>
-          <button type="button" id="sim-preset-10k" class="sim-preset-btn" data-vol="10000">10k / mois</button>
+          <button type="button" id="sim-preset-10k" class="sim-preset-btn is-active" data-vol="10000">10k / mois</button>
           <button type="button" id="sim-preset-50k" class="sim-preset-btn" data-vol="50000">50k / mois</button>
           <button type="button" id="sim-preset-100k" class="sim-preset-btn" data-vol="100000">100k / mois</button>
         </div>
